@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.content.FileProvider
 
 object AssistNotifier {
   const val CHANNEL_ID = "yorisoi-android-assist"
@@ -221,8 +222,10 @@ object AssistNotifier {
       return null
     }
     return try {
+      // Kotlin does not inherit Java statics onto subclasses — call FileProvider directly.
+      // AssistRecordingFileProvider remains the manifest provider class (authority below).
       val authority = "${context.packageName}.yorisoi.assist.fileprovider"
-      val uri = AssistRecordingFileProvider.getUriForFile(context, authority, file)
+      val uri = FileProvider.getUriForFile(context, authority, file)
       val share = Intent(Intent.ACTION_SEND).apply {
         type = "video/mp4"
         putExtra(Intent.EXTRA_STREAM, uri)
