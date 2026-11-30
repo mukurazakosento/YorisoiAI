@@ -27,6 +27,7 @@ object AssistOperationPlanner {
   fun resetHistory() {
     recentStepIds.clear()
     AssistUninstallGuidance.reset()
+    AssistVolumeGuidance.reset()
   }
 
   fun plan(

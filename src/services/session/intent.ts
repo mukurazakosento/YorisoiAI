@@ -15,6 +15,10 @@ const CLEAR_KEYWORDS: Record<FeatureId, string[]> = {
     '設定',
     'カメラ',
     '写真',
+    '音量',
+    '着信音',
+    'volume',
+    'ringtone',
   ],
   textExplanation: [
     '許可',

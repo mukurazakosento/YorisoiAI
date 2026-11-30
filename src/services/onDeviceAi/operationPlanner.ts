@@ -3,6 +3,7 @@ import {
   buildUninstallAntiLoopStep,
   resetUninstallGuidanceProgress,
 } from '../androidAssist/uninstallGuidance';
+import { resetVolumeGuidanceProgress } from '../androidAssist/volumeGuidance';
 import {
   getActiveOnDeviceEngine,
   isOnDeviceAiReady,
@@ -23,10 +24,11 @@ import {
 } from './screenContext';
 import { maskSensitiveText } from './piiMask';
 
-/** Reset planner + uninstall stage cursor for a new session. */
+/** Reset planner + uninstall / volume session flags for a new session. */
 export function resetOperationPlannerSession(): void {
   resetPlanHistory();
   resetUninstallGuidanceProgress();
+  resetVolumeGuidanceProgress();
 }
 
 export type PlanOperationInput = ScreenContextInput & {
@@ -82,16 +84,21 @@ function heuristicPlan(input: PlanOperationInput): OperationPlan {
     guidance.stepId.includes('ask') ||
     guidance.stageId === 'clarify' ||
     /ですか|どちら/.test(guidance.displayText);
+  const volumeOpen =
+    guidance.stepId.startsWith('volume-open') ||
+    guidance.stageId === 'volume-open';
   return {
     screenDescription: maskSensitiveText(guidance.ocrTextPreview || '画面'),
     stage: guidance.stageId || 'demo',
-    actionKind: sensitive
-      ? 'confirm_with_user'
-      : scroll
-        ? 'scroll'
-        : ask
-          ? 'ask'
-          : 'tap',
+    actionKind: volumeOpen
+      ? 'open_app'
+      : sensitive
+        ? 'confirm_with_user'
+        : scroll
+          ? 'scroll'
+          : ask
+            ? 'ask'
+            : 'tap',
     nextAction: guidance.displayText,
     targetButtonText: null,
     approximatePosition: null,

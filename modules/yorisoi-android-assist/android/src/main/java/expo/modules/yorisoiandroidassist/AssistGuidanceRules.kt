@@ -60,6 +60,18 @@ object AssistGuidanceRules {
     if (looksLikeWifiGoal(goal)) {
       return finalizeConcrete(wifiStep(o, raw), raw, goalSummary)
     }
+    // Volume / ringtone / call-volume — before phone (「電話の音量」) and settings.
+    // Skip vague-rewrite: copy already names sliders; FGS opens Sound Settings via Intent.
+    if (AssistVolumeGuidance.looksLikeVolumeGoal(goal)) {
+      val volume = AssistVolumeGuidance.buildStep(goal, o, raw)
+      val notify =
+        if (volume.notifyText.isNotBlank()) {
+          volume.notifyText
+        } else {
+          AssistNotifyCopy.resolve("", volume.displayText, volume.stageId, volume.stepId)
+        }
+      return volume.copy(notifyText = notify)
+    }
     if (looksLikePhoneGoal(goal)) {
       return finalizeConcrete(phoneStep(o, raw), raw, goalSummary)
     }
@@ -184,10 +196,17 @@ object AssistGuidanceRules {
   }
 
   private fun looksLikePhoneGoal(g: String): Boolean {
+    // 「電話の音量」は Volume 経路（自動で Sound Settings を開く）。
+    if (AssistVolumeGuidance.looksLikeVolumeGoal(g)) {
+      return false
+    }
     return g.contains("電話") || g.contains("着信") || g.contains("発信") || g.contains("番号")
   }
 
   private fun looksLikeSettingsGoal(g: String): Boolean {
+    if (AssistVolumeGuidance.looksLikeVolumeGoal(g)) {
+      return false
+    }
     return g.contains("設定") || g.contains("通知")
   }
 

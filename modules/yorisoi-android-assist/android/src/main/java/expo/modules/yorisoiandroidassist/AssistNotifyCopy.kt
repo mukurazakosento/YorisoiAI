@@ -98,6 +98,15 @@ object AssistNotifyCopy {
       "uninstall-long-press" -> return "アイコンを長押し"
       "uninstall-menu" -> return "削除項目を確認"
       "uninstall-confirm" -> return "削除項目を確認"
+      "volume-open" -> return AssistVolumeGuidance.OPEN_NOTIFY
+      "volume-slider" ->
+        return when {
+          stepId.contains("call") -> AssistVolumeGuidance.CALL_NOTIFY
+          stepId.contains("ringtone") -> AssistVolumeGuidance.RINGTONE_NOTIFY
+          stepId.contains("media") -> AssistVolumeGuidance.MEDIA_NOTIFY
+          else -> AssistVolumeGuidance.GENERAL_NOTIFY
+        }
+      "volume-done" -> return AssistVolumeGuidance.DONE_NOTIFY
       "safety-wait" ->
         return if (stepId.contains("email")) "メールを開く" else "番号を出す"
       "safety-result" -> return null // derive from display / risk wording

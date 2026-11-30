@@ -16,6 +16,10 @@ import {
   buildUninstallGuidanceStep,
   looksLikeUninstallGoal,
 } from './uninstallGuidance';
+import {
+  buildVolumeGuidanceStep,
+  looksLikeVolumeGoal,
+} from './volumeGuidance';
 
 type StepCore = Omit<AndroidAssistGuidance, 'at' | 'ocrTextPreview' | 'mode'>;
 
@@ -136,6 +140,21 @@ export function buildGuidanceFromOcrText(input: {
   if (looksLikeWifiGoal(goal)) {
     return base(finalizeConcrete(wifiStep(o, ocrRaw), ocrRaw, input.goalSummary));
   }
+  // Volume / ringtone / call-volume — before phone (「電話の音量」) and settings.
+  // Skip vague-rewrite: copy already names sliders; Intent opens Sound Settings.
+  if (looksLikeVolumeGoal(goal)) {
+    const volume = buildVolumeGuidanceStep({
+      goalNormalized: goal,
+      ocrNormalized: o,
+      ocrRaw,
+    });
+    return base({
+      stepId: volume.stepId,
+      stageId: volume.stageId,
+      displayText: volume.displayText,
+      voiceText: volume.voiceText,
+    });
+  }
   if (looksLikePhoneGoal(goal)) {
     return base(finalizeConcrete(phoneStep(o, ocrRaw), ocrRaw, input.goalSummary));
   }
@@ -252,10 +271,17 @@ function looksLikeWifiGoal(g: string): boolean {
 }
 
 function looksLikePhoneGoal(g: string): boolean {
+  // 「電話の音量」は Volume 経路（端末では Sound Settings を開く）。
+  if (looksLikeVolumeGoal(g)) {
+    return false;
+  }
   return g.includes('電話') || g.includes('着信') || g.includes('発信') || g.includes('番号');
 }
 
 function looksLikeSettingsGoal(g: string): boolean {
+  if (looksLikeVolumeGoal(g)) {
+    return false;
+  }
   return g.includes('設定') || g.includes('通知');
 }
 
