@@ -158,6 +158,14 @@ const fgsSrc = read(
 assert.match(fgsSrc, /uninstallQuiet|startsWith\("uninstall/);
 assert.match(fgsSrc, /AssistUninstallGuidance\.nextPollDelayMs/);
 assert.match(fgsSrc, /DEFAULT_INTERVAL_MS = 20000/);
+assert.match(fgsSrc, /AssistVolumeGuidance\.tryOpenSoundSettingsOnce/);
+assert.match(
+  read(
+    'modules/yorisoi-android-assist/android/src/main/java/expo/modules/yorisoiandroidassist/AssistVolumeGuidance.kt',
+  ),
+  /ACTION_SOUND_SETTINGS/,
+);
+assert.match(rules, /AssistVolumeGuidance/);
 
 // Avoid a11y/popup conflict files being rewritten for this feature
 assert.ok(

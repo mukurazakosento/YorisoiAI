@@ -38,6 +38,28 @@ export {
 } from './uninstallGuidance';
 
 export {
+  VOLUME_GOAL_SUMMARY,
+  VOLUME_OPEN_NOTIFY,
+  VOLUME_OPEN_VOICE,
+  VOLUME_CALL_NOTIFY,
+  VOLUME_CALL_VOICE,
+  VOLUME_RINGTONE_NOTIFY,
+  VOLUME_MEDIA_NOTIFY,
+  VOLUME_GENERAL_NOTIFY,
+  buildVolumeGuidanceStep,
+  consumeVolumeSoundSettingsOpenRequest,
+  looksLikeVolumeGoal,
+  resetVolumeGuidanceProgress,
+  resolveVolumeKind,
+  volumeStepRequestsSoundSettingsOpen,
+} from './volumeGuidance';
+export type {
+  VolumeGuidanceStep,
+  VolumeKind,
+  VolumeStageId,
+} from './volumeGuidance';
+
+export {
   isVagueGuidanceText,
   rejectOrRewriteVagueGuidance,
   buildConcreteOpsStep,

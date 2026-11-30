@@ -121,6 +121,16 @@ const phone = buildGuidanceFromOcrText({
 assert.match(phone.stepId, /^phone-/);
 assert.doesNotMatch(phone.displayText, /LINE/);
 
+// Volume / call-volume must not route to phone-open
+const volumeCall = buildGuidanceFromOcrText({
+  featureId: 'operationSupport',
+  goalSummary: '電話の音量を調整したい',
+  ocrText: 'ホーム',
+});
+assert.match(volumeCall.stepId, /^volume-/);
+assert.doesNotMatch(volumeCall.stepId, /^phone-/);
+assert.match(volumeCall.voiceText, /音量は自動では変えません|スライダー/);
+
 const unclear = buildGuidanceFromOcrText({
   featureId: 'operationSupport',
   goalSummary: 'うまくいかない',

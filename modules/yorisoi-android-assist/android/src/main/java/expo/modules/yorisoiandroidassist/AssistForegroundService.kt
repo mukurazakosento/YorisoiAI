@@ -173,6 +173,16 @@ class AssistForegroundService : Service() {
         } else {
           AssistSafetySession.disarm()
         }
+        AssistVolumeGuidance.reset()
+        // Ops + volume/ringtone/call-volume intent → open Sound Settings once (no auto volume change).
+        if (
+          featureId == "operationSupport" &&
+          AssistVolumeGuidance.looksLikeVolumeGoal(
+            goalSummary.lowercase().replace("\\s+".toRegex(), ""),
+          )
+        ) {
+          AssistVolumeGuidance.tryOpenSoundSettingsOnce(this)
+        }
         startProjectionSession()
         return START_STICKY
       }
@@ -382,6 +392,13 @@ class AssistForegroundService : Service() {
       announcedStepId = guidance.stepId
       announcedStageId = guidance.stageId
       lastStepId = guidance.stepId
+      // Volume ops: open Sound Settings once when planner/OCR matches (Intent only).
+      if (
+        featureId == "operationSupport" &&
+        AssistVolumeGuidance.isVolumeStep(guidance)
+      ) {
+        AssistVolumeGuidance.tryOpenSoundSettingsOnce(this)
+      }
       // Redact PII for notify / FGS / TTS / emitted display (OCR quotes may leak secrets).
       val safeDisplay = AssistSecretRedactor.forPublicText(guidance.displayText)
       val safeVoice = AssistSecretRedactor.forVoice(guidance.voiceText)
