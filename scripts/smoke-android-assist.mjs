@@ -45,6 +45,7 @@ const service = read(
 );
 assert.match(service, /MediaProjection/);
 assert.match(service, /VirtualDisplay/);
+assert.match(service, /AssistFrameFanout/);
 assert.match(service, /FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION|mediaProjection/);
 assert.match(service, /DEFAULT_INTERVAL_MS = 20000/);
 assert.match(service, /AssistUninstallGuidance\.nextPollDelayMs/);
@@ -53,6 +54,8 @@ assert.match(service, /AssistProjectionHolder\.clearAll/);
 assert.doesNotMatch(service, /BOOT_COMPLETED|RECEIVE_BOOT/);
 // Optional session-scoped Accessibility text OK; never auto-tap.
 assert.doesNotMatch(service, /dispatchGesture|performGlobalAction|ACTION_CLICK/);
+// Stream-split keeps a single VirtualDisplay for OCR + optional MP4.
+assert.equal((service.match(/createVirtualDisplay\(/g) || []).length, 1);
 
 const uninstallKtAssist = read(
   'modules/yorisoi-android-assist/android/src/main/java/expo/modules/yorisoiandroidassist/AssistUninstallGuidance.kt',

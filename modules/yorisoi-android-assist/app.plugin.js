@@ -94,6 +94,35 @@ function withYorisoiAndroidAssist(config) {
       });
     }
 
+    // Dedicated FileProvider for sharing locally saved assist MP4 (no cloud).
+    if (!app.provider) {
+      app.provider = [];
+    }
+    const providerName =
+      'expo.modules.yorisoiandroidassist.AssistRecordingFileProvider';
+    const hasProvider = app.provider.some(
+      (p) => p.$?.['android:name'] === providerName,
+    );
+    if (!hasProvider) {
+      app.provider.push({
+        $: {
+          'android:name': providerName,
+          'android:authorities':
+            '${applicationId}.yorisoi.assist.fileprovider',
+          'android:exported': 'false',
+          'android:grantUriPermissions': 'true',
+        },
+        'meta-data': [
+          {
+            $: {
+              'android:name': 'android.support.FILE_PROVIDER_PATHS',
+              'android:resource': '@xml/yorisoi_assist_file_paths',
+            },
+          },
+        ],
+      });
+    }
+
     return config;
   });
 }

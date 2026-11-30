@@ -6,6 +6,7 @@ import type {
   AndroidAssistOcrChangedEvent,
   AndroidAssistPermissionResult,
   AndroidAssistPhaseEvent,
+  AndroidAssistRecordingEvent,
   AndroidAssistStartOptions,
   AndroidAssistNativeStatus,
 } from './YorisoiAndroidAssist.types';
@@ -19,6 +20,7 @@ export type {
   AndroidAssistPermissionResult,
   AndroidAssistPhase,
   AndroidAssistPhaseEvent,
+  AndroidAssistRecordingEvent,
   AndroidAssistStartOptions,
 } from './YorisoiAndroidAssist.types';
 
@@ -71,6 +73,8 @@ export function getAndroidAssistNativeStatus(): AndroidAssistNativeStatus {
       lastGuidance: '',
       lastStepId: '',
       hasOcrText: false,
+      recording: false,
+      lastRecordingPath: '',
     };
   }
   return native.getStatus();
@@ -249,5 +253,16 @@ export function subscribeAndroidAssistError(
     return () => undefined;
   }
   const sub = native.addListener('onError', listener);
+  return () => sub.remove();
+}
+
+export function subscribeAndroidAssistRecording(
+  listener: (event: AndroidAssistRecordingEvent) => void,
+): () => void {
+  const native = getNativeAndroidAssistModule();
+  if (!native) {
+    return () => undefined;
+  }
+  const sub = native.addListener('onRecording', listener);
   return () => sub.remove();
 }

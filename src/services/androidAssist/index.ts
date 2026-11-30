@@ -3,9 +3,10 @@
  *
  * Hard rules:
  * - Android EAS ビルドのみ。iOS / Web / Expo Go では不可を明示
- * - 画像は端末内のみ・非保存。外部送信しない
- * - 勝手にタップ／送信しない
+ * - OCR 用ビットマップは永続化しない。セッション MP4 はアプリ領域のみ（外部 AI へ送らない）
+ * - 勝手にタップ／送信／アンインストール／音量変更しない
  * - ネイティブ Llama 未接続時は mode: demo（live と偽らない）
+ * - VirtualDisplay は1つのみ（OCR と MediaCodec 録画は同一ファンアウト）
  */
 export type {
   AndroidAssistAvailability,

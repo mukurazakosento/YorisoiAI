@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+  <!-- App-accessible Movies dir used for assist session MP4 recordings. -->
+  <external-files-path name="yorisoi_assist_movies" path="Movies/" />
+  <files-path name="yorisoi_assist_files" path="recordings/" />
+</paths>
