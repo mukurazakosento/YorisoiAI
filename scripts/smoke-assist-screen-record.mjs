@@ -67,7 +67,10 @@ assert.match(notifier, /showRecordingSaved/);
 assert.match(notifier, /VISIBILITY_PRIVATE/);
 assert.match(notifier, /ACTION_SEND/);
 assert.match(notifier, /video\/mp4/);
-assert.match(notifier, /AssistRecordingFileProvider|yorisoi\.assist\.fileprovider/);
+assert.match(notifier, /yorisoi\.assist\.fileprovider/);
+// Kotlin: Java statics are not inherited — must call FileProvider.getUriForFile (not subclass).
+assert.match(notifier, /FileProvider\.getUriForFile/);
+assert.doesNotMatch(notifier, /AssistRecordingFileProvider\.getUriForFile/);
 
 const moduleKt = read(
   'modules/yorisoi-android-assist/android/src/main/java/expo/modules/yorisoiandroidassist/YorisoiAndroidAssistModule.kt',
