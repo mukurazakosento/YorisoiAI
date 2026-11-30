@@ -75,6 +75,18 @@ class YorisoiAndroidAssistModule : Module() {
         ),
       )
     }
+
+    fun emitRecording(active: Boolean, path: String, detail: String?) {
+      val body =
+        mutableMapOf<String, Any?>(
+          "active" to active,
+          "path" to path,
+        )
+      if (detail != null) {
+        body["detail"] = detail
+      }
+      eventEmitter?.invoke("onRecording", body)
+    }
   }
 
   private val permissionPromise = AtomicReference<Promise?>(null)
@@ -82,7 +94,7 @@ class YorisoiAndroidAssistModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("YorisoiAndroidAssist")
 
-    Events("onPhase", "onFrame", "onOcrChanged", "onError")
+    Events("onPhase", "onFrame", "onOcrChanged", "onError", "onRecording")
 
     OnCreate {
       eventEmitter = { eventName, payload ->
@@ -111,6 +123,8 @@ class YorisoiAndroidAssistModule : Module() {
         "lastGuidance" to AssistForegroundService.lastGuidance,
         "lastStepId" to AssistForegroundService.lastStepId,
         "hasOcrText" to AssistForegroundService.lastOcrText.isNotBlank(),
+        "recording" to AssistForegroundService.recording,
+        "lastRecordingPath" to AssistForegroundService.lastRecordingPath,
       )
     }
 
@@ -272,6 +286,8 @@ class YorisoiAndroidAssistModule : Module() {
       val featureId = (options["featureId"] as? String) ?: "operationSupport"
       val voiceEnabled = options["voiceEnabled"] as? Boolean ?: true
       val intervalMs = (options["intervalMs"] as? Number)?.toLong() ?: 20000L
+      // Default true: ops + safety/text-explain share the same MP session recorder.
+      val recordSession = options["recordSession"] as? Boolean ?: true
 
       val intent = Intent(context, AssistForegroundService::class.java).apply {
         action = AssistForegroundService.ACTION_START
@@ -279,6 +295,7 @@ class YorisoiAndroidAssistModule : Module() {
         putExtra(AssistForegroundService.EXTRA_FEATURE, featureId)
         putExtra(AssistForegroundService.EXTRA_VOICE, voiceEnabled)
         putExtra(AssistForegroundService.EXTRA_INTERVAL_MS, intervalMs)
+        putExtra(AssistForegroundService.EXTRA_RECORD, recordSession)
       }
 
       try {

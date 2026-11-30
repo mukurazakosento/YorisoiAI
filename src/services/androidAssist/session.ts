@@ -27,6 +27,8 @@ function createInitialState(): AndroidAssistSessionState {
     lastGuidance: null,
     statusMessage: availability.available ? null : availability.message,
     errorMessage: null,
+    recording: false,
+    lastRecordingPath: null,
   };
 }
 
@@ -152,6 +154,33 @@ async function bindNativeEvents(): Promise<void> {
       });
     }),
   );
+
+  unsubs.push(
+    assist.subscribeAndroidAssistRecording((event) => {
+      const path = (event.path || '').trim();
+      if (event.active) {
+        setState({
+          recording: true,
+          lastRecordingPath: path || state.lastRecordingPath,
+          statusMessage:
+            '背面で読み取りと録画を同時に行っています（画像は外へ送りません）。',
+        });
+        return;
+      }
+      if (event.detail === 'saved' && path) {
+        setState({
+          recording: false,
+          lastRecordingPath: path,
+          statusMessage: `録画を保存しました: ${path}`,
+        });
+        return;
+      }
+      setState({
+        recording: false,
+        lastRecordingPath: path || state.lastRecordingPath,
+      });
+    }),
+  );
 }
 
 /**
@@ -183,6 +212,8 @@ export async function startAndroidAssistSession(
     lastGuidance: null,
     statusMessage: '画面共有の許可を確認しています…',
     errorMessage: null,
+    recording: false,
+    lastRecordingPath: null,
   });
 
   try {
@@ -196,6 +227,7 @@ export async function startAndroidAssistSession(
         statusMessage:
           '画面共有が許可されなかったため、背面支援は開始しません。手動の読み取りは使えます。',
         errorMessage: null,
+        recording: false,
       });
       return getAndroidAssistSessionState();
     }
@@ -203,17 +235,22 @@ export async function startAndroidAssistSession(
     const intervalMs = clampAssistIntervalMs(
       input.intervalMs ?? assistIntervalForFeature(input.featureId),
     );
+    // Ops at minimum; also safety / text-explain when they share this MP session.
+    const recordSession = input.recordSession !== false;
     await assist.startAndroidAssistNative({
       featureId: input.featureId,
       goalSummary: input.goalSummary,
       voiceEnabled: input.voiceEnabled !== false,
       intervalMs,
+      recordSession,
     });
 
     setState({
       phase: 'running',
-      statusMessage:
-        '背面支援を開始しました。LINEなどへ切り替えて操作してください。代わりにタップはしません。',
+      recording: recordSession,
+      statusMessage: recordSession
+        ? '背面支援と録画を開始しました。LINEなどへ切り替えて操作してください。代わりにタップはしません。'
+        : '背面支援を開始しました。LINEなどへ切り替えて操作してください。代わりにタップはしません。',
     });
   } catch (error) {
     const message =
@@ -269,10 +306,14 @@ export async function stopAndroidAssistSession(): Promise<void> {
     // still reset local state
   }
   const availability = getAndroidAssistAvailability();
+  const savedPath = state.lastRecordingPath;
   setState({
     phase: availability.available ? 'stopped' : 'unavailable',
     availability,
-    statusMessage: '背面支援を停止しました。許可トークンは破棄しました。',
+    recording: false,
+    statusMessage: savedPath
+      ? `背面支援を停止しました。録画: ${savedPath}`
+      : '背面支援を停止しました。許可トークンは破棄しました。',
     errorMessage: null,
   });
 }

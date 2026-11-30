@@ -5,25 +5,35 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
-import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
+import android.os.Environment
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.util.DisplayMetrics
 import android.view.WindowManager
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Foreground Service that owns the single VirtualDisplay for background assist.
- * Captures on a feature interval (ops ~20s, textExplanation ~4s), runs on-device Japanese OCR, notifies on text change.
- * Does not tap or send on behalf of the user. Does not persist images.
+ * Foreground Service that owns the **single** VirtualDisplay for background assist.
+ *
+ * Frame path (Android 14+ friendly — one VD only):
+ * MediaProjection → VirtualDisplay → [AssistFrameFanout] ImageReader
+ *   → (1) OCR/assist on feature interval
+ *   → (2) MediaCodec MP4 while the assist session runs
+ *
+ * Does not tap, uninstall, or change volume on behalf of the user.
+ * OCR bitmaps are not persisted; session MP4 is saved under app-accessible storage only.
+ * Frames are never sent to external AI.
  */
 class AssistForegroundService : Service() {
   companion object {
@@ -36,6 +46,8 @@ class AssistForegroundService : Service() {
     const val EXTRA_FEATURE = "featureId"
     const val EXTRA_VOICE = "voiceEnabled"
     const val EXTRA_INTERVAL_MS = "intervalMs"
+    /** When true (default), record MP4 alongside OCR from the same VirtualDisplay. */
+    const val EXTRA_RECORD = "recordSession"
 
     /** Default capture/OCR/guidance cycle (~20s). */
     const val DEFAULT_INTERVAL_MS = 20000L
@@ -68,6 +80,14 @@ class AssistForegroundService : Service() {
     var frameCount: Int = 0
       private set
 
+    @Volatile
+    var recording: Boolean = false
+      private set
+
+    @Volatile
+    var lastRecordingPath: String = ""
+      private set
+
     fun resetStatus() {
       running = false
       paused = false
@@ -76,12 +96,15 @@ class AssistForegroundService : Service() {
       lastStepId = ""
       phase = "idle"
       frameCount = 0
+      recording = false
+      lastRecordingPath = ""
     }
   }
 
   private var mediaProjection: MediaProjection? = null
   private var virtualDisplay: VirtualDisplay? = null
-  private var imageReader: ImageReader? = null
+  private var frameFanout: AssistFrameFanout? = null
+  private var mp4Recorder: AssistMp4Recorder? = null
   private var handlerThread: HandlerThread? = null
   private var workerHandler: Handler? = null
   private val mainHandler = Handler(Looper.getMainLooper())
@@ -90,6 +113,7 @@ class AssistForegroundService : Service() {
   private var featureId: String = "operationSupport"
   private var intervalMs: Long = DEFAULT_INTERVAL_MS
   private var voiceEnabled: Boolean = true
+  private var recordSession: Boolean = true
   private val capturing = AtomicBoolean(false)
   private var captureWidth = 720
   private var captureHeight = 1280
@@ -142,6 +166,8 @@ class AssistForegroundService : Service() {
           paused = true
           phase = "paused"
           tts?.stop()
+          // Pause MP4 feed only (same file continues after resume; no finalize).
+          frameFanout?.attachRecorder(null)
           updateForeground(AssistNotifyCopy.statusPaused())
           YorisoiAndroidAssistModule.emitPhase("paused", null)
         }
@@ -151,6 +177,11 @@ class AssistForegroundService : Service() {
         if (running && mediaProjection != null) {
           paused = false
           phase = "running"
+          mp4Recorder?.let { rec ->
+            if (rec.isRecording) {
+              frameFanout?.attachRecorder(rec)
+            }
+          }
           updateForeground(AssistNotifyCopy.statusRunning())
           YorisoiAndroidAssistModule.emitPhase("running", null)
         }
@@ -164,6 +195,9 @@ class AssistForegroundService : Service() {
         goalSummary = intent.getStringExtra(EXTRA_GOAL).orEmpty()
         featureId = intent.getStringExtra(EXTRA_FEATURE) ?: "operationSupport"
         voiceEnabled = intent.getBooleanExtra(EXTRA_VOICE, true)
+        // Record with the same MediaProjection session for ops (required) and
+        // safety / text-explain screen-share paths when they use this FGS.
+        recordSession = intent.getBooleanExtra(EXTRA_RECORD, true)
         // Allow ~3–60s. Ops defaults to 20s; textExplanation uses ~4s so transient dialogs are not missed.
         // Old min 10s clamp blocked fast popup polling for 文章説明.
         intervalMs = intent.getLongExtra(EXTRA_INTERVAL_MS, DEFAULT_INTERVAL_MS).coerceIn(3000L, 60000L)
@@ -266,15 +300,20 @@ class AssistForegroundService : Service() {
     projection.registerCallback(projectionCallback, mainHandler)
 
     resolveDisplayMetrics()
-    imageReader = ImageReader.newInstance(
-      captureWidth,
-      captureHeight,
-      PixelFormat.RGBA_8888,
-      2,
-    )
 
     handlerThread = HandlerThread("yorisoi-assist-capture").also { it.start() }
     workerHandler = Handler(handlerThread!!.looper)
+
+    // One VirtualDisplay → ImageReader fan-out → OCR + optional MediaCodec MP4.
+    val fanout = AssistFrameFanout(captureWidth, captureHeight, workerHandler!!)
+    frameFanout = fanout
+
+    if (recordSession) {
+      startSessionRecording(fanout)
+    } else {
+      recording = false
+      lastRecordingPath = ""
+    }
 
     virtualDisplay = projection.createVirtualDisplay(
       "yorisoi-assist-display",
@@ -282,7 +321,7 @@ class AssistForegroundService : Service() {
       captureHeight,
       captureDpi,
       DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-      imageReader!!.surface,
+      fanout.virtualDisplaySurface,
       null,
       workerHandler,
     )
@@ -296,6 +335,93 @@ class AssistForegroundService : Service() {
     AssistDialogTextHolder.setSessionActive(true)
     YorisoiAndroidAssistModule.emitPhase("running", null)
     workerHandler?.postDelayed(loopRunnable, 800L)
+  }
+
+  /**
+   * Start MP4 recording from the shared fan-out (same VD as OCR).
+   * Output lands under app-accessible Movies/ (or files/recordings fallback).
+   */
+  private fun startSessionRecording(fanout: AssistFrameFanout) {
+    val dir =
+      getExternalFilesDir(Environment.DIRECTORY_MOVIES)
+        ?: File(filesDir, "recordings").also { it.mkdirs() }
+    if (!dir.exists()) {
+      dir.mkdirs()
+    }
+    val stamp =
+      SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+    val out = File(dir, "yorisoi-assist-$stamp.mp4")
+    val recorder =
+      AssistMp4Recorder(
+        width = captureWidth,
+        height = captureHeight,
+        outputFile = out,
+      )
+    try {
+      recorder.start()
+      fanout.attachRecorder(recorder)
+      mp4Recorder = recorder
+      recording = true
+      lastRecordingPath = out.absolutePath
+      YorisoiAndroidAssistModule.emitRecording(
+        active = true,
+        path = out.absolutePath,
+        detail = "started",
+      )
+    } catch (e: Exception) {
+      recording = false
+      lastRecordingPath = ""
+      fanout.attachRecorder(null)
+      try {
+        recorder.release()
+      } catch (_: Exception) {
+      }
+      mp4Recorder = null
+      YorisoiAndroidAssistModule.emitError(
+        "RECORD_START_FAILED",
+        "画面録画を開始できませんでした（支援は続けます）: ${e.message ?: "不明"}",
+      )
+    }
+  }
+
+  /** Stop recorder, notify with path/share when a file was written. */
+  private fun stopSessionRecording(notify: Boolean) {
+    val fanout = frameFanout
+    fanout?.attachRecorder(null)
+    val recorder = mp4Recorder
+    mp4Recorder = null
+    recording = false
+    if (recorder == null) {
+      return
+    }
+    val file =
+      try {
+        recorder.stop()
+      } catch (_: Exception) {
+        try {
+          recorder.release()
+        } catch (_: Exception) {
+        }
+        null
+      }
+    if (file != null && file.exists() && file.length() > 0L) {
+      lastRecordingPath = file.absolutePath
+      YorisoiAndroidAssistModule.emitRecording(
+        active = false,
+        path = file.absolutePath,
+        detail = "saved",
+      )
+      if (notify) {
+        AssistNotifier.showRecordingSaved(this, file.absolutePath)
+      }
+    } else {
+      lastRecordingPath = ""
+      YorisoiAndroidAssistModule.emitRecording(
+        active = false,
+        path = "",
+        detail = "empty",
+      )
+    }
   }
 
   private fun resolveDisplayMetrics() {
@@ -317,28 +443,9 @@ class AssistForegroundService : Service() {
     }
     var bitmap: Bitmap? = null
     try {
-      val reader = imageReader ?: return
-      val image = reader.acquireLatestImage() ?: return
-      image.use { img ->
-        val plane = img.planes[0]
-        val buffer = plane.buffer
-        val pixelStride = plane.pixelStride
-        val rowStride = plane.rowStride
-        val rowPadding = rowStride - pixelStride * captureWidth
-        val bitmapWidth = captureWidth + rowPadding / pixelStride
-        val raw = Bitmap.createBitmap(bitmapWidth, captureHeight, Bitmap.Config.ARGB_8888)
-        raw.copyPixelsFromBuffer(buffer)
-        bitmap = if (bitmapWidth != captureWidth) {
-          Bitmap.createBitmap(raw, 0, 0, captureWidth, captureHeight).also {
-            if (it !== raw) {
-              raw.recycle()
-            }
-          }
-        } else {
-          raw
-        }
-      }
-
+      // OCR consumes the latest fan-out snapshot; recording already got continuous frames.
+      val fanout = frameFanout ?: return
+      bitmap = fanout.takeLatestBitmapForOcr()
       val bmp = bitmap ?: return
       frameCount += 1
       val text = try {
@@ -614,6 +721,9 @@ class AssistForegroundService : Service() {
     paused = false
     phase = "stopped"
 
+    // Finish MP4 before tearing down the VirtualDisplay / ImageReader.
+    stopSessionRecording(notify = true)
+
     try {
       virtualDisplay?.release()
     } catch (_: Exception) {
@@ -621,10 +731,10 @@ class AssistForegroundService : Service() {
     virtualDisplay = null
 
     try {
-      imageReader?.close()
+      frameFanout?.release()
     } catch (_: Exception) {
     }
-    imageReader = null
+    frameFanout = null
 
     try {
       mediaProjection?.unregisterCallback(projectionCallback)

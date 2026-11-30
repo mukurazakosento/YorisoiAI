@@ -517,22 +517,38 @@ export function SupportSessionScreen({ navigation, route }: Props) {
           </Text>
         )}
         {assistActive ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              if (androidAssist.phase === 'paused') {
-                void resumeAndroidAssistSession();
-              } else {
-                void pauseAndroidAssistSession();
-              }
-            }}
-          >
-            <Text
-              style={[styles.assistAction, { fontSize: fontSize(baseFontSizes.caption) }]}
+          <View style={styles.assistMeta}>
+            {androidAssist.recording ? (
+              <Text
+                style={[
+                  styles.recordingBadge,
+                  { fontSize: fontSize(baseFontSizes.caption) },
+                ]}
+                numberOfLines={1}
+              >
+                録画中
+              </Text>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                if (androidAssist.phase === 'paused') {
+                  void resumeAndroidAssistSession();
+                } else {
+                  void pauseAndroidAssistSession();
+                }
+              }}
             >
-              {androidAssist.phase === 'paused' ? '再開' : '一時停止'}
-            </Text>
-          </Pressable>
+              <Text
+                style={[
+                  styles.assistAction,
+                  { fontSize: fontSize(baseFontSizes.caption) },
+                ]}
+              >
+                {androidAssist.phase === 'paused' ? '再開' : '一時停止'}
+              </Text>
+            </Pressable>
+          </View>
         ) : null}
       </View>
 
@@ -620,6 +636,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
     minHeight: 28,
+  },
+  assistMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  recordingBadge: {
+    color: colors.warning,
+    fontWeight: '700',
   },
   assistAction: {
     color: colors.primary,

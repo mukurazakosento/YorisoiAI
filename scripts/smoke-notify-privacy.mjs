@@ -28,6 +28,10 @@ assert.match(notifier, /fun truncateForNotify/);
 assert.match(notifier, /truncateForNotify\(AssistSecretRedactor\.forPublicText/);
 assert.match(notifier, /val safeTitle = truncateForNotify\(title\)/);
 assert.match(notifier, /take\(maxChars\s*-\s*1\)\s*\+\s*"…"/);
+// Session MP4 saved notify stays private + local share only.
+assert.match(notifier, /showRecordingSaved/);
+assert.match(notifier, /RECORDING_SAVED_ID/);
+assert.match(notifier, /ACTION_SEND/);
 
 const notifyCopy = read(
   'modules/yorisoi-android-assist/android/src/main/java/expo/modules/yorisoiandroidassist/AssistNotifyCopy.kt',

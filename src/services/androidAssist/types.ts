@@ -45,6 +45,10 @@ export type AndroidAssistSessionState = {
   lastGuidance: AndroidAssistGuidance | null;
   statusMessage: string | null;
   errorMessage: string | null;
+  /** True while native MediaCodec is writing the session MP4. */
+  recording: boolean;
+  /** Absolute path of saved / in-progress MP4 under app storage (empty when none). */
+  lastRecordingPath: string | null;
 };
 
 export type StartAndroidAssistInput = {
@@ -52,4 +56,6 @@ export type StartAndroidAssistInput = {
   goalSummary: string;
   voiceEnabled?: boolean;
   intervalMs?: number;
+  /** Record MP4 with assist (default true on native MediaProjection sessions). */
+  recordSession?: boolean;
 };

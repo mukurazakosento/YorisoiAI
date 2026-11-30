@@ -13,6 +13,7 @@ object AssistNotifier {
   const val CHANNEL_ID = "yorisoi-android-assist"
   const val FOREGROUND_ID = 42041
   const val GUIDANCE_ID = 42042
+  const val RECORDING_SAVED_ID = 42043
 
   /**
    * Heads-up / FGS instruction lines must stay ≤17 Japanese characters.
@@ -172,6 +173,73 @@ object AssistNotifier {
   fun cancelGuidance(context: Context) {
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     manager.cancel(GUIDANCE_ID)
+  }
+
+  /**
+   * Notify that an assist-session MP4 was saved under app-accessible storage.
+   * Optional share action uses FileProvider (local only — no cloud upload).
+   */
+  fun showRecordingSaved(
+    context: Context,
+    absolutePath: String,
+  ) {
+    ensureChannel(context)
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    val file = java.io.File(absolutePath)
+    val shortName = file.name.ifBlank { "録画" }
+    val title = truncateForNotify("録画を保存しました")
+    val body = truncateForNotify(shortName)
+    val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+      .setContentTitle(title)
+      .setContentText(body)
+      .setStyle(
+        NotificationCompat.BigTextStyle().bigText(
+          AssistSecretRedactor.forPublicText("保存先: $absolutePath"),
+        ),
+      )
+      .setSmallIcon(android.R.drawable.ic_menu_save)
+      .setAutoCancel(true)
+      .setOnlyAlertOnce(true)
+      .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+      .setCategory(NotificationCompat.CATEGORY_STATUS)
+      .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+
+    val sharePending = buildShareRecordingPending(context, file)
+    if (sharePending != null) {
+      builder.addAction(0, "共有", sharePending)
+      builder.setContentIntent(sharePending)
+    }
+
+    manager.notify(RECORDING_SAVED_ID, builder.build())
+  }
+
+  private fun buildShareRecordingPending(
+    context: Context,
+    file: java.io.File,
+  ): PendingIntent? {
+    if (!file.exists() || file.length() <= 0L) {
+      return null
+    }
+    return try {
+      val authority = "${context.packageName}.yorisoi.assist.fileprovider"
+      val uri = AssistRecordingFileProvider.getUriForFile(context, authority, file)
+      val share = Intent(Intent.ACTION_SEND).apply {
+        type = "video/mp4"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      }
+      val chooser = Intent.createChooser(share, "録画を共有").apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+      PendingIntent.getActivity(
+        context,
+        21,
+        chooser,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      )
+    } catch (_: Exception) {
+      null
+    }
   }
 
   private fun serviceActionPending(

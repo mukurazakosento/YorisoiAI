@@ -14,6 +14,10 @@ export type AndroidAssistNativeStatus = {
   lastGuidance: string;
   lastStepId?: string;
   hasOcrText: boolean;
+  /** True while MediaCodec MP4 is writing from the shared VirtualDisplay. */
+  recording?: boolean;
+  /** Absolute path of the current / last session MP4 (app storage). */
+  lastRecordingPath?: string;
 };
 
 export type AndroidAssistPermissionResult = {
@@ -26,6 +30,11 @@ export type AndroidAssistStartOptions = {
   featureId: string;
   voiceEnabled?: boolean;
   intervalMs?: number;
+  /**
+   * Record MP4 from the same VirtualDisplay as OCR (default true).
+   * Applies to ops and to safety / text-explain when they use MediaProjection.
+   */
+  recordSession?: boolean;
 };
 
 export type AndroidAssistPhaseEvent = {
@@ -53,6 +62,12 @@ export type AndroidAssistOcrChangedEvent = {
 export type AndroidAssistErrorEvent = {
   code: string;
   message: string;
+};
+
+export type AndroidAssistRecordingEvent = {
+  active: boolean;
+  path: string;
+  detail?: string;
 };
 
 export type SafetyScreenPeekResult = {
@@ -93,5 +108,9 @@ export type YorisoiAndroidAssistNativeModule = {
   addListener(
     eventName: 'onError',
     listener: (event: AndroidAssistErrorEvent) => void,
+  ): { remove: () => void };
+  addListener(
+    eventName: 'onRecording',
+    listener: (event: AndroidAssistRecordingEvent) => void,
   ): { remove: () => void };
 };
