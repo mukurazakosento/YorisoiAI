@@ -30,6 +30,7 @@ assert.match(service, /AssistNotifyCopy\.statusPaused\(\)/);
 assert.doesNotMatch(service, /AssistNotifier\.showGuidance\s*\(/);
 assert.doesNotMatch(service, /updateForeground\(\s*safeNotify/);
 assert.match(service, /AssistVolumeGuidance\.MINIMAL_VOICE/);
+assert.match(service, /AssistNotificationModeGuidance\.MODE_VOICE/);
 assert.match(service, /tts\?\.speakLatest\(safeVoice\)/);
 assert.match(service, /AssistSecretRedactor\.forPublicText/);
 assert.match(service, /speakLatest\(safeVoice\)/);

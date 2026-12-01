@@ -38,6 +38,7 @@ assert.doesNotMatch(supportSession, /presentInstructionNotification/);
 assert.match(supportSession, /presentEndSupportNotification/);
 assert.match(supportSession, /addEndSupportResponseListener/);
 assert.match(supportSession, /VOLUME_MINIMAL_VOICE|looksLikeVolumeGoal/);
+assert.match(supportSession, /NOTIFICATION_MODE_VOICE|looksLikeNotificationModeGoal/);
 assert.match(supportSession, /settings\.voiceEnabled/);
 assert.match(supportSession, /displayText/);
 assert.match(supportSession, /voiceText/);

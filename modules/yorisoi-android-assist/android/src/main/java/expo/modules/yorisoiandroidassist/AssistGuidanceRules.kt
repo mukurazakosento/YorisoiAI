@@ -60,6 +60,18 @@ object AssistGuidanceRules {
     if (looksLikeWifiGoal(goal)) {
       return finalizeConcrete(wifiStep(o, raw), raw, goalSummary)
     }
+    // Notification on/off / ringer mode — same Sound Settings Intent as volume; before volume.
+    // Skip vague-rewrite; never auto-tap Sound/Vibrate/Silent.
+    if (AssistNotificationModeGuidance.looksLikeNotificationModeGoal(goal)) {
+      val mode = AssistNotificationModeGuidance.buildStep(goal, o, raw)
+      val notify =
+        if (mode.notifyText.isNotBlank()) {
+          mode.notifyText
+        } else {
+          AssistNotifyCopy.resolve("", mode.displayText, mode.stageId, mode.stepId)
+        }
+      return mode.copy(notifyText = notify)
+    }
     // Volume / ringtone / call-volume — before phone (「電話の音量」) and settings.
     // Skip vague-rewrite: copy already names sliders; FGS opens Sound Settings via Intent.
     if (AssistVolumeGuidance.looksLikeVolumeGoal(goal)) {
@@ -200,11 +212,17 @@ object AssistGuidanceRules {
     if (AssistVolumeGuidance.looksLikeVolumeGoal(g)) {
       return false
     }
+    if (AssistNotificationModeGuidance.looksLikeNotificationModeGoal(g)) {
+      return false
+    }
     return g.contains("電話") || g.contains("着信") || g.contains("発信") || g.contains("番号")
   }
 
   private fun looksLikeSettingsGoal(g: String): Boolean {
     if (AssistVolumeGuidance.looksLikeVolumeGoal(g)) {
+      return false
+    }
+    if (AssistNotificationModeGuidance.looksLikeNotificationModeGoal(g)) {
       return false
     }
     return g.contains("設定") || g.contains("通知")

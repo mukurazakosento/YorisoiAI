@@ -59,6 +59,10 @@ import {
   END_SUPPORT_VOICE,
 } from '../services/session/demoSteps';
 import {
+  looksLikeNotificationModeGoal,
+  NOTIFICATION_MODE_VOICE,
+} from '../services/androidAssist/notificationModeGuidance';
+import {
   looksLikeVolumeGoal,
   VOLUME_MINIMAL_VOICE,
 } from '../services/androidAssist/volumeGuidance';
@@ -129,12 +133,13 @@ export function SupportSessionScreen({ navigation, route }: Props) {
       : tone === 'simplify'
         ? step.simplifyVoiceText
         : step.voiceText;
-  // Volume path: speak only the fixed minimal line (block demo/OCR long prose).
-  const spokenVoiceText = looksLikeVolumeGoal(
-    summary.replace(/\s+/g, '').toLowerCase(),
-  )
-    ? VOLUME_MINIMAL_VOICE
-    : voiceText || displayText;
+  // Volume / notification-mode: speak only the fixed line (block demo/OCR long prose).
+  const goalNorm = summary.replace(/\s+/g, '').toLowerCase();
+  const spokenVoiceText = looksLikeNotificationModeGoal(goalNorm)
+    ? NOTIFICATION_MODE_VOICE
+    : looksLikeVolumeGoal(goalNorm)
+      ? VOLUME_MINIMAL_VOICE
+      : voiceText || displayText;
 
   const reviewingCapture = capture.phase === 'review';
   // 安全性チェックは「開いた」あと（2手目以降）で読み取りを勧める

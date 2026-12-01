@@ -61,6 +61,24 @@ export type {
 } from './volumeGuidance';
 
 export {
+  NOTIFICATION_MODE_GOAL_SUMMARY,
+  NOTIFICATION_MODE_OPEN_NOTIFY,
+  NOTIFICATION_MODE_CHOOSE_NOTIFY,
+  NOTIFICATION_MODE_DONE_NOTIFY,
+  NOTIFICATION_MODE_VOICE,
+  buildNotificationModeGuidanceStep,
+  consumeNotificationModeSoundSettingsOpenRequest,
+  looksLikeNotificationModeGoal,
+  notificationModeStepRequestsSoundSettingsOpen,
+  resetNotificationModeGuidanceProgress,
+  wasNotificationModeSoundSettingsOpenRequested,
+} from './notificationModeGuidance';
+export type {
+  NotificationModeGuidanceStep,
+  NotificationModeStageId,
+} from './notificationModeGuidance';
+
+export {
   isVagueGuidanceText,
   rejectOrRewriteVagueGuidance,
   buildConcreteOpsStep,
