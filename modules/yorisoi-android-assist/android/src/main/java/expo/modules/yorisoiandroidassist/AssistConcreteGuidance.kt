@@ -58,7 +58,12 @@ object AssistConcreteGuidance {
     return RegionHint(region, null)
   }
 
-  fun tapTexts(label: String, region: String, ordinal: Int?, lookFor: String? = null): Pair<String, String> {
+  fun tapTexts(
+    label: String,
+    region: String,
+    ordinal: Int?,
+    @Suppress("UNUSED_PARAMETER") lookFor: String? = null,
+  ): Pair<String, String> {
     val where =
       if (ordinal != null) {
         "画面の${region}あたり（上から${ordinal}番目付近）の"
@@ -66,22 +71,15 @@ object AssistConcreteGuidance {
         "画面の${region}あたりの"
       }
     val display = "${where}「$label」を押してください。".take(120)
-    val look =
-      if (!lookFor.isNullOrBlank()) {
-        "次に「${lookFor.trim()}」が出るか見てください。"
-      } else {
-        "一度に一つです。代わりには押しません。"
-      }
-    val voice = "${where}「$label」を一つ押してください。$look".take(240)
+    // TTS: action-only 必要最低限（region + label).
+    val voice = "${where}「$label」を押してください。".take(240)
     return display to voice
   }
 
   fun scrollTexts(lookFor: String, direction: String = "下へ"): Pair<String, String> {
     val label = lookFor.trim().ifEmpty { "目的の項目" }
     val display = "画面を${direction}ゆっくりスワイプして、「$label」を探してください。".take(120)
-    val voice =
-      "指で画面を${direction}、少しだけスワイプしてください。「$label」が見えたら教えてください。一度に少しずつです。"
-        .take(240)
+    val voice = "「$label」を探して、${direction}スワイプしてください。".take(240)
     return display to voice
   }
 
@@ -89,17 +87,16 @@ object AssistConcreteGuidance {
     val a = labels.getOrNull(0)
     val b = labels.getOrNull(1)
     if (a != null && b != null) {
+      val hint = if (goalBit.isNotEmpty()) "（「$goalBit」）" else ""
       return "次は「$a」と「$b」のどちらを押しますか？".take(120) to
-        "画面に「$a」と「$b」が見えます。${if (goalBit.isNotEmpty()) "「$goalBit」なら、" else ""}どちらを一つ押しますか？"
-          .take(240)
+        "「$a」と「$b」のどちらを押しますか？$hint".take(240)
     }
     if (a != null) {
       return "画面の「$a」を押しますか？".take(120) to
-        "いま「$a」と見えます。これを押してよいですか？ いいえなら、見える文字を教えてください。"
-          .take(240)
+        "「$a」を押しますか？".take(240)
     }
     return "画面の上・中央・下のどれに文字がありますか？" to
-      "画面をうまく特定できません。上・中央・下のどこに文字が見えますか？一つ教えてください。"
+      "上・中央・下のどこに文字がありますか？"
   }
 
   fun rewriteIfVague(

@@ -54,6 +54,9 @@ assert.match(notifications, /scheduleNotificationAsync/);
 assert.match(notifications, /end_support/);
 assert.match(notifications, /requestPermissionsAsync/);
 assert.match(notifications, /画面の文字/);
+// Temporary: instruction step notifies off; end-support stays.
+assert.match(notifications, /GUIDANCE_STEP_NOTIFY_ENABLED\s*=\s*false/);
+assert.match(notifications, /temporarily_disabled/);
 
 const demoStepsSrc = read('src/services/session/demoSteps.ts');
 assert.match(demoStepsSrc, /operationSupport/);

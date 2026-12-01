@@ -1,7 +1,7 @@
 /**
  * 音量／着信音／通話音量の操作支援。
  * 端末側では Sound Settings を Intent で開く（自動で音量変更・スライダー操作はしない）。
- * 開いたあとは短い通知（≤17）＋音声で、どのスライダーを動かすかだけ案内する。
+ * TTS は必要最低限の1文（VOLUME_MINIMAL_VOICE）。通知コピーは ≤17 のまま（一時無効化可）。
  */
 
 export type VolumeKind = 'call' | 'ringtone' | 'media' | 'general';
@@ -28,29 +28,30 @@ export const VOLUME_GOAL_SUMMARY = '電話の音量を調整したい';
 
 /** Notify ≤17 — settings opened / look at sliders */
 export const VOLUME_OPEN_NOTIFY = '音設定を開きました';
-/** TTS after auto-open (no auto volume change). */
-export const VOLUME_OPEN_VOICE =
-  '音量の画面を出しました。音量は自動では変えません。通話・着信音・メディアなどのスライダーを、ご自身で動かしてください。';
+
+/**
+ * Minimal volume-path TTS (必要最低限). One short line for open/slider/done.
+ * No auto volume change / slider tap.
+ */
+export const VOLUME_MINIMAL_VOICE =
+  '着信音と書いてある下のバーをスライドすると音量の調整ができます';
+
+export const VOLUME_OPEN_VOICE = VOLUME_MINIMAL_VOICE;
 
 export const VOLUME_CALL_NOTIFY = '通話の音量を調整';
-export const VOLUME_CALL_VOICE =
-  '「通話」や「着信中の音量」のスライダーを探して、指で左右に動かしてください。代わりには動かしません。';
+export const VOLUME_CALL_VOICE = VOLUME_MINIMAL_VOICE;
 
 export const VOLUME_RINGTONE_NOTIFY = '着信音の音量を調整';
-export const VOLUME_RINGTONE_VOICE =
-  '「着信音」や「着信メロディ」のスライダーを探して、指で左右に動かしてください。代わりには動かしません。';
+export const VOLUME_RINGTONE_VOICE = VOLUME_MINIMAL_VOICE;
 
 export const VOLUME_MEDIA_NOTIFY = 'メディア音量を調整';
-export const VOLUME_MEDIA_VOICE =
-  '「メディア」や「音楽」のスライダーを探して、指で左右に動かしてください。代わりには動かしません。';
+export const VOLUME_MEDIA_VOICE = VOLUME_MINIMAL_VOICE;
 
 export const VOLUME_GENERAL_NOTIFY = '音量スライダーを動かす';
-export const VOLUME_GENERAL_VOICE =
-  '音量のスライダーを探して、指で左右に動かしてください。通話・着信音・メディアなど、直したい行を選んでください。代わりには動かしません。';
+export const VOLUME_GENERAL_VOICE = VOLUME_MINIMAL_VOICE;
 
 export const VOLUME_DONE_NOTIFY = '音量を確認';
-export const VOLUME_DONE_VOICE =
-  '音量が希望どおりか確認してください。よければ支援を終了して大丈夫です。代わりには変更しません。';
+export const VOLUME_DONE_VOICE = VOLUME_MINIMAL_VOICE;
 
 /** Session: whether Sound Settings open was already requested this assist run. */
 let soundSettingsOpenRequested = false;
@@ -269,7 +270,7 @@ function volumeOpenStep(kind: VolumeKind): Omit<
     stageId: 'volume-open',
     // Avoid 「設定を開」 phrasing — concreteGuidance treats bare 設定を開 as vague.
     displayText: `音量の画面です。「${label}」のスライダーを動かしてください。`,
-    voiceText: `${VOLUME_OPEN_VOICE}${sliderKindHint(kind)}`,
+    voiceText: VOLUME_OPEN_VOICE,
     notifyText: VOLUME_OPEN_NOTIFY,
   };
 }
@@ -328,17 +329,4 @@ function volumeDoneStep(): Omit<
     voiceText: VOLUME_DONE_VOICE,
     notifyText: VOLUME_DONE_NOTIFY,
   };
-}
-
-function sliderKindHint(kind: VolumeKind): string {
-  switch (kind) {
-    case 'call':
-      return 'とくに通話の行を見てください。';
-    case 'ringtone':
-      return 'とくに着信音の行を見てください。';
-    case 'media':
-      return 'とくにメディアの行を見てください。';
-    default:
-      return '';
-  }
 }

@@ -13,28 +13,30 @@ object AssistVolumeGuidance {
   const val GOAL_SUMMARY = "電話の音量を調整したい"
 
   const val OPEN_NOTIFY = "音設定を開きました"
-  const val OPEN_VOICE =
-    "音量の画面を出しました。音量は自動では変えません。通話・着信音・メディアなどのスライダーを、ご自身で動かしてください。"
+
+  /**
+   * Minimal volume-path TTS (必要最低限). One short line for open/slider/done.
+   * Do not auto-change volume / tap sliders.
+   */
+  const val MINIMAL_VOICE =
+    "着信音と書いてある下のバーをスライドすると音量の調整ができます"
+
+  const val OPEN_VOICE = MINIMAL_VOICE
 
   const val CALL_NOTIFY = "通話の音量を調整"
-  const val CALL_VOICE =
-    "「通話」や「着信中の音量」のスライダーを探して、指で左右に動かしてください。代わりには動かしません。"
+  const val CALL_VOICE = MINIMAL_VOICE
 
   const val RINGTONE_NOTIFY = "着信音の音量を調整"
-  const val RINGTONE_VOICE =
-    "「着信音」や「着信メロディ」のスライダーを探して、指で左右に動かしてください。代わりには動かしません。"
+  const val RINGTONE_VOICE = MINIMAL_VOICE
 
   const val MEDIA_NOTIFY = "メディア音量を調整"
-  const val MEDIA_VOICE =
-    "「メディア」や「音楽」のスライダーを探して、指で左右に動かしてください。代わりには動かしません。"
+  const val MEDIA_VOICE = MINIMAL_VOICE
 
   const val GENERAL_NOTIFY = "音量スライダーを動かす"
-  const val GENERAL_VOICE =
-    "音量のスライダーを探して、指で左右に動かしてください。通話・着信音・メディアなど、直したい行を選んでください。代わりには動かしません。"
+  const val GENERAL_VOICE = MINIMAL_VOICE
 
   const val DONE_NOTIFY = "音量を確認"
-  const val DONE_VOICE =
-    "音量が希望どおりか確認してください。よければ支援を終了して大丈夫です。代わりには変更しません。"
+  const val DONE_VOICE = MINIMAL_VOICE
 
   @Volatile private var soundSettingsOpened = false
 
@@ -221,13 +223,6 @@ object AssistVolumeGuidance {
   }
 
   private fun openStep(kind: VolumeKind): AssistGuidanceRules.Step {
-    val hint =
-      when (kind) {
-        VolumeKind.CALL -> "とくに通話の行を見てください。"
-        VolumeKind.RINGTONE -> "とくに着信音の行を見てください。"
-        VolumeKind.MEDIA -> "とくにメディアの行を見てください。"
-        VolumeKind.GENERAL -> ""
-      }
     val label =
       when (kind) {
         VolumeKind.CALL -> "通話"
@@ -240,7 +235,7 @@ object AssistVolumeGuidance {
       stageId = "volume-open",
       // Avoid 「設定を開」 — AssistConcreteGuidance treats bare 設定を開 as vague.
       displayText = "音量の画面です。「${label}」のスライダーを動かしてください。",
-      voiceText = OPEN_VOICE + hint,
+      voiceText = OPEN_VOICE,
       notifyText = OPEN_NOTIFY,
     )
   }

@@ -83,12 +83,9 @@ export function formatTapInstruction(hint: ConcreteTapHint, nextLookFor?: string
       ? `画面の${hint.region}あたり（上から${hint.ordinal}番目付近）の`
       : `画面の${hint.region}あたりの`;
   const displayText = `${where}「${hint.label}」を押してください。`.slice(0, 120);
-  const look =
-    nextLookFor != null && nextLookFor.trim()
-      ? `次に「${nextLookFor.trim()}」が出るか見てください。`
-      : '一度に一つです。代わりには押しません。';
-  const voiceText =
-    `${where}「${hint.label}」を一つ押してください。${look}`.slice(0, 240);
+  // TTS: action-only 必要最低限（region + label). nextLookFor stays on display path only.
+  void nextLookFor;
+  const voiceText = `${where}「${hint.label}」を押してください。`.slice(0, 240);
   return { displayText, voiceText };
 }
 
@@ -103,10 +100,7 @@ export function formatScrollInstruction(
       120,
     );
   const voiceText =
-    `指で画面を${direction}、少しだけスワイプしてください。「${label}」が見えたら教えてください。一度に少しずつです。`.slice(
-      0,
-      240,
-    );
+    `「${label}」を探して、${direction}スワイプしてください。`.slice(0, 240);
   return { displayText, voiceText };
 }
 
@@ -118,25 +112,17 @@ export function formatSpecificChoiceQuestion(
   const b = visibleLabels[1];
   if (a && b) {
     const displayText = `次は「${a}」と「${b}」のどちらを押しますか？`.slice(0, 120);
-    const voiceText =
-      `画面に「${a}」と「${b}」が見えます。${goalBit ? `「${goalBit}」なら、` : ''}どちらを一つ押しますか？`.slice(
-        0,
-        240,
-      );
+    const hint = goalBit ? `（「${goalBit}」）` : '';
+    const voiceText = `「${a}」と「${b}」のどちらを押しますか？${hint}`.slice(0, 240);
     return { displayText, voiceText };
   }
   if (a) {
     const displayText = `画面の「${a}」を押しますか？`.slice(0, 120);
-    const voiceText =
-      `いま「${a}」と見えます。これを押してよいですか？ いいえなら、見える文字を教えてください。`.slice(
-        0,
-        240,
-      );
+    const voiceText = `「${a}」を押しますか？`.slice(0, 240);
     return { displayText, voiceText };
   }
   const displayText = '画面の上・中央・下のどれに文字がありますか？';
-  const voiceText =
-    '画面をうまく特定できません。上・中央・下のどこに文字が見えますか？一つ教えてください。';
+  const voiceText = '上・中央・下のどこに文字がありますか？';
   return { displayText, voiceText };
 }
 
