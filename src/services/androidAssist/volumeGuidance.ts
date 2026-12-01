@@ -1,7 +1,7 @@
 /**
  * 音量／着信音／通話音量の操作支援。
  * 端末側では Sound Settings を Intent で開く（自動で音量変更・スライダー操作はしない）。
- * TTS は必要最低限の1文（VOLUME_MINIMAL_VOICE）。通知コピーは ≤17 のまま（一時無効化可）。
+ * TTS は必要最低限の1文（VOLUME_MINIMAL_VOICE）のみ。案内ステップ通知は無効。
  */
 
 export type VolumeKind = 'call' | 'ringtone' | 'media' | 'general';

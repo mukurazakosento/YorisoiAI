@@ -17,16 +17,9 @@ object AssistNotifier {
   const val RECORDING_SAVED_ID = 42043
 
   /**
-   * Temporary: skip heads-up step instruction notifies
-   * (ops / safety / text-explain “what to do” lines).
+   * Heads-up / FGS status lines must stay ≤17 Japanese characters.
+   * Guidance step heads-ups are permanently disabled ([showGuidance] is a no-op).
    * Keep FGS ongoing (FOREGROUND_ID) and recording-saved share notify.
-   * Flip to true to restore step guidance heads-ups.
-   */
-  const val GUIDANCE_STEP_NOTIFY_ENABLED = false
-
-  /**
-   * Heads-up / FGS instruction lines must stay ≤17 Japanese characters.
-   * Call sites should pass AssistNotifyCopy essentials (not long prose).
    * This truncate is a safety net only — TTS / displayText stay full length.
    */
   const val MAX_INSTRUCTION_CHARS = 17
@@ -123,64 +116,19 @@ object AssistNotifier {
   }
 
   /**
-   * Heads-up guidance as soon as a new instruction is ready.
-   * Cancel+repost so OEM grouping / prior silent updates do not swallow the alert.
-   *
-   * @param openAppOnTap when false (安全性チェック結果), tapping the notification
-   *   must not bring the Activity to the front — pause/resume/stop stay on the FGS.
+   * Guidance / instruction step heads-ups are permanently disabled.
+   * Call sites must not post step text; this method is a hard no-op
+   * (no [NotificationManager.notify], no channel ensure).
+   * Mandatory FGS ongoing + [showRecordingSaved] stay elsewhere.
    */
+  @Suppress("UNUSED_PARAMETER")
   fun showGuidance(
     context: Context,
     title: String,
     body: String,
     openAppOnTap: Boolean = true,
   ) {
-    // Temporary kill-switch for instruction/guidance step heads-ups.
-    if (!GUIDANCE_STEP_NOTIFY_ENABLED) {
-      return
-    }
-    ensureChannel(context)
-    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    val pending = if (openAppOnTap) {
-      val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-      if (launch != null) {
-        PendingIntent.getActivity(
-          context,
-          1,
-          launch,
-          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-      } else {
-        null
-      }
-    } else {
-      // Keep tap inert for safety results (no Activity reopen).
-      null
-    }
-    val safeTitle = truncateForNotify(title)
-    val safeBody = truncateForNotify(AssistSecretRedactor.forPublicText(body))
-    val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-      .setContentTitle(safeTitle)
-      .setContentText(safeBody)
-      .setStyle(NotificationCompat.BigTextStyle().bigText(safeBody))
-      .setSmallIcon(android.R.drawable.ic_menu_info_details)
-      .setAutoCancel(true)
-      .setOnlyAlertOnce(false)
-      .setPriority(NotificationCompat.PRIORITY_HIGH)
-      .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-      // Lock screen: hide guidance detail (PII / OCR quotes).
-      .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-      .addAction(
-        0,
-        "終了",
-        serviceActionPending(context, AssistForegroundService.ACTION_STOP, 13),
-      )
-    if (pending != null) {
-      builder.setContentIntent(pending)
-    }
-    // Force a fresh alert for this guidance id.
-    manager.cancel(GUIDANCE_ID)
-    manager.notify(GUIDANCE_ID, builder.build())
+    return
   }
 
   fun cancelGuidance(context: Context) {

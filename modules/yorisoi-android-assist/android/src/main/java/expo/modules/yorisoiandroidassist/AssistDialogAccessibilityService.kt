@@ -139,15 +139,12 @@ class AssistDialogAccessibilityService : AccessibilityService() {
     val step = AssistPopupExplainer.explain(detection)
     val safeDisplay = AssistSecretRedactor.forPublicText(step.displayText)
     val safeVoice = AssistSecretRedactor.forVoice(step.voiceText)
-    val safeNotify =
-      AssistSecretRedactor.forPublicText(AssistNotifyCopy.fromGuidance(step))
 
     lastAnnouncedFingerprint = detection.fingerprint
     lastAnnounceAtMs = now
     lastAnnouncedSignature = signature
 
-    // Notify (short essentials) + TTS (full voice) without bringing Activity front.
-    AssistNotifier.showGuidance(this, "よりそいAI", safeNotify)
+    // Guidance/instruction notify disabled for real — TTS only (no showGuidance).
     tts?.speakLatest(safeVoice)
 
     YorisoiAndroidAssistModule.emitOcrChanged(

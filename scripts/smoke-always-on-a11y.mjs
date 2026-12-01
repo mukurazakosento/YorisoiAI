@@ -20,7 +20,9 @@ assert.match(pkg.scripts['smoke:always-on-a11y'], /smoke-always-on-a11y/);
 const a11y = read(
   'modules/yorisoi-android-assist/android/src/main/java/expo/modules/yorisoiandroidassist/AssistDialogAccessibilityService.kt',
 );
-assert.match(a11y, /Always-on|always-on|AssistNotifier\.showGuidance/i);
+assert.match(a11y, /Always-on|always-on/i);
+assert.doesNotMatch(a11y, /AssistNotifier\.showGuidance\s*\(/);
+assert.match(a11y, /speakLatest|AssistTtsHelper/);
 // No runtime gate on sessionActive (KDoc may mention the old gate by name).
 assert.doesNotMatch(a11y, /!AssistDialogTextHolder\.sessionActive|if\s*\(\s*event\s*==\s*null\s*\|\|\s*!.*sessionActive/);
 assert.doesNotMatch(a11y, /dispatchGesture|performGlobalAction|ACTION_CLICK/);

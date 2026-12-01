@@ -44,7 +44,6 @@ import {
   dismissSessionNotifications,
   ensureNotificationPermission,
   presentEndSupportNotification,
-  presentInstructionNotification,
 } from '../services/notifications';
 import {
   buildGuidanceScript,
@@ -59,6 +58,10 @@ import {
   END_SUPPORT_DISPLAY,
   END_SUPPORT_VOICE,
 } from '../services/session/demoSteps';
+import {
+  looksLikeVolumeGoal,
+  VOLUME_MINIMAL_VOICE,
+} from '../services/androidAssist/volumeGuidance';
 import {
   SPEECH_DISABLED_HELP,
   replaySpeaking,
@@ -126,6 +129,12 @@ export function SupportSessionScreen({ navigation, route }: Props) {
       : tone === 'simplify'
         ? step.simplifyVoiceText
         : step.voiceText;
+  // Volume path: speak only the fixed minimal line (block demo/OCR long prose).
+  const spokenVoiceText = looksLikeVolumeGoal(
+    summary.replace(/\s+/g, '').toLowerCase(),
+  )
+    ? VOLUME_MINIMAL_VOICE
+    : voiceText || displayText;
 
   const reviewingCapture = capture.phase === 'review';
   // 安全性チェックは「開いた」あと（2手目以降）で読み取りを勧める
@@ -238,11 +247,10 @@ export function SupportSessionScreen({ navigation, route }: Props) {
       return;
     }
 
-    void presentInstructionNotification(displayText);
-
+    // Guidance step OS notifies disabled for real — TTS + on-screen text only.
     if (settings.voiceEnabled) {
       void speakLatest({
-        text: voiceText || displayText,
+        text: spokenVoiceText,
         rate: settings.speechRate,
         language: 'ja-JP',
       }).catch(() => {
@@ -258,7 +266,7 @@ export function SupportSessionScreen({ navigation, route }: Props) {
     stepIndex,
     tone,
     displayText,
-    voiceText,
+    spokenVoiceText,
     settings.voiceEnabled,
     settings.speechRate,
     step,
@@ -305,9 +313,7 @@ export function SupportSessionScreen({ navigation, route }: Props) {
       return;
     }
     const text =
-      phase === 'offer_end'
-        ? END_SUPPORT_VOICE
-        : voiceText || displayText;
+      phase === 'offer_end' ? END_SUPPORT_VOICE : spokenVoiceText;
     if (!text) {
       return;
     }
