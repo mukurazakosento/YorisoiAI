@@ -506,24 +506,24 @@ class AssistForegroundService : Service() {
       ) {
         AssistVolumeGuidance.tryOpenSoundSettingsOnce(this)
       }
-      // Redact PII for notify / FGS / TTS / emitted display (OCR quotes may leak secrets).
+      // Redact PII for TTS / emitted display (OCR quotes may leak secrets).
       val safeDisplay = AssistSecretRedactor.forPublicText(guidance.displayText)
-      val safeVoice = AssistSecretRedactor.forVoice(guidance.voiceText)
-      // Notify/FGS: short essentials ≤17 — not truncated long prose.
-      val safeNotify =
-        AssistSecretRedactor.forPublicText(AssistNotifyCopy.fromGuidance(guidance))
-      lastGuidance = safeDisplay
-      // Safety results: notify + TTS only — do not reopen the Activity on tap.
-      // Temporary: step instruction heads-ups disabled; FGS stays status-only.
-      val openAppOnTap = featureId != "safetyCheck"
-      AssistNotifier.showGuidance(this, "よりそいAI", safeNotify, openAppOnTap)
-      updateForeground(
-        if (AssistNotifier.GUIDANCE_STEP_NOTIFY_ENABLED) {
-          safeNotify
+      // Volume path: speak only the fixed minimal line (no planner/OCR/popup prose).
+      val volumeGoal =
+        featureId == "operationSupport" &&
+          AssistVolumeGuidance.looksLikeVolumeGoal(
+            goalSummary.lowercase().replace("\\s+".toRegex(), ""),
+          )
+      val safeVoice =
+        if (volumeGoal || AssistVolumeGuidance.isVolumeStep(guidance)) {
+          AssistVolumeGuidance.MINIMAL_VOICE
         } else {
-          AssistNotifyCopy.statusRunning()
-        },
-      )
+          AssistSecretRedactor.forVoice(guidance.voiceText)
+        }
+      lastGuidance = safeDisplay
+      // Guidance step heads-ups disabled for real: do not call showGuidance /
+      // do not re-post FGS with instruction text. Ongoing FGS stays status-only
+      // from start/pause/resume (案内中 / 一時停止). Recording-saved stays.
       if (voiceEnabled) {
         tts?.speakLatest(safeVoice)
       }

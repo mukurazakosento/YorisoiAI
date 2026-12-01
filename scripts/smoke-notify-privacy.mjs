@@ -26,7 +26,7 @@ assert.match(notifier, /AssistSecretRedactor\.forPublicText/);
 assert.match(notifier, /MAX_INSTRUCTION_CHARS\s*=\s*17/);
 assert.match(notifier, /fun truncateForNotify/);
 assert.match(notifier, /truncateForNotify\(AssistSecretRedactor\.forPublicText/);
-assert.match(notifier, /val safeTitle = truncateForNotify\(title\)/);
+assert.match(notifier, /buildForegroundNotification/);
 assert.match(notifier, /take\(maxChars\s*-\s*1\)\s*\+\s*"…"/);
 // Session MP4 saved notify stays private + local share only.
 assert.match(notifier, /showRecordingSaved/);
@@ -50,31 +50,45 @@ const service = read(
 );
 assert.match(service, /AssistSecretRedactor\.forPublicText/);
 assert.match(service, /AssistSecretRedactor\.forVoice/);
-assert.match(service, /AssistNotifyCopy\.fromGuidance/);
-assert.match(service, /showGuidance\(this,\s*"よりそいAI",\s*safeNotify/);
-assert.match(service, /GUIDANCE_STEP_NOTIFY_ENABLED/);
 assert.match(service, /AssistNotifyCopy\.statusRunning\(\)/);
+assert.match(service, /AssistNotifyCopy\.statusPaused\(\)/);
 assert.match(service, /DEFAULT_INTERVAL_MS = 20000/);
-// TTS still uses voiceText, not notify short text.
+// Guidance step notify path removed for real (no showGuidance / no FGS instruction re-post).
+assert.doesNotMatch(service, /AssistNotifier\.showGuidance\s*\(/);
+assert.doesNotMatch(service, /updateForeground\(\s*\n?\s*if\s*\(/);
+assert.doesNotMatch(service, /updateForeground\(\s*safeNotify/);
+assert.match(service, /AssistVolumeGuidance\.MINIMAL_VOICE/);
+// TTS still uses voiceText (volume-clamped), not notify short text.
 assert.match(service, /tts\?\.speakLatest\(safeVoice\)/);
 
 const a11y = read(
   'modules/yorisoi-android-assist/android/src/main/java/expo/modules/yorisoiandroidassist/AssistDialogAccessibilityService.kt',
 );
-assert.match(a11y, /AssistNotifyCopy\.fromGuidance/);
-assert.match(a11y, /showGuidance\(this,\s*"よりそいAI",\s*safeNotify\)/);
+assert.doesNotMatch(a11y, /AssistNotifier\.showGuidance\s*\(/);
+assert.doesNotMatch(a11y, /AssistNotifyCopy\.fromGuidance/);
 assert.match(a11y, /speakLatest\(safeVoice\)/);
 
-// Temporary: step instruction heads-ups disabled; FGS + recording-saved remain.
-assert.match(notifier, /GUIDANCE_STEP_NOTIFY_ENABLED\s*=\s*false/);
+// Permanent: showGuidance is a hard no-op; FGS + recording-saved remain.
+assert.match(notifier, /fun showGuidance/);
+assert.match(notifier, /Guidance \/ instruction step heads-ups are permanently disabled/);
+assert.doesNotMatch(notifier, /manager\.notify\(GUIDANCE_ID/);
+assert.doesNotMatch(notifier, /GUIDANCE_STEP_NOTIFY_ENABLED/);
 assert.match(notifier, /FOREGROUND_ID/);
 assert.match(notifier, /showRecordingSaved/);
-assert.match(notifier, /if\s*\(\s*!GUIDANCE_STEP_NOTIFY_ENABLED\s*\)/);
+assert.match(notifier, /manager\.notify\(RECORDING_SAVED_ID/);
+assert.match(service, /manager\.notify\(AssistNotifier\.FOREGROUND_ID/);
+assert.match(service, /AssistNotifyCopy\.statusRunning\(\)/);
 
 const jsNotify = read('src/services/notifications/index.ts');
-assert.match(jsNotify, /GUIDANCE_STEP_NOTIFY_ENABLED\s*=\s*false/);
-assert.match(jsNotify, /temporarily_disabled/);
+assert.match(jsNotify, /guidance_step_notify_disabled/);
+assert.doesNotMatch(jsNotify, /GUIDANCE_STEP_NOTIFY_ENABLED/);
+const instructionFn = jsNotify.match(
+  /export async function presentInstructionNotification[\s\S]*?\n\}/,
+)?.[0];
+assert.ok(instructionFn, 'presentInstructionNotification must exist');
+assert.doesNotMatch(instructionFn, /scheduleNotificationAsync/);
 assert.match(jsNotify, /presentEndSupportNotification/);
+assert.match(jsNotify, /scheduleNotificationAsync/);
 
 const redactor = read(
   'modules/yorisoi-android-assist/android/src/main/java/expo/modules/yorisoiandroidassist/AssistSecretRedactor.kt',
@@ -279,11 +293,15 @@ for (const body of [
 }
 
 const notifyIndex = read('src/services/notifications/index.ts');
-assert.match(notifyIndex, /resolveMinimalNotifyInstruction\(displayText/);
-assert.match(notifyIndex, /title:\s*truncateInstructionNotifyText\('よりそいAI'\)/);
+assert.match(notifyIndex, /export \{\s*[\s\S]*resolveMinimalNotifyInstruction/);
+assert.match(notifyIndex, /guidance_step_notify_disabled/);
 assert.doesNotMatch(
   notifyIndex,
   /const text = truncateInstructionNotifyText\(displayText\)/,
+);
+assert.doesNotMatch(
+  notifyIndex,
+  /title:\s*truncateInstructionNotifyText\('よりそいAI'\)/,
 );
 
 const uninstallJs = read('src/services/androidAssist/uninstallGuidance.ts');

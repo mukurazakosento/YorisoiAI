@@ -24,11 +24,12 @@ const service = read(
 assert.match(service, /DEFAULT_INTERVAL_MS = 20000/);
 assert.match(service, /coerceIn\(3000L,\s*60000L\)/);
 assert.match(service, /requiredStreak|AssistPopupDetector\.requiredStreak/);
-assert.match(service, /AssistNotifyCopy\.fromGuidance/);
-// Temporary: FGS stays status-only while step heads-ups are disabled.
-assert.match(service, /AssistNotifier\.GUIDANCE_STEP_NOTIFY_ENABLED/);
 assert.match(service, /AssistNotifyCopy\.statusRunning\(\)/);
-assert.match(service, /AssistNotifier\.showGuidance/);
+assert.match(service, /AssistNotifyCopy\.statusPaused\(\)/);
+// Guidance step notify removed: no showGuidance / no FGS instruction body updates.
+assert.doesNotMatch(service, /AssistNotifier\.showGuidance\s*\(/);
+assert.doesNotMatch(service, /updateForeground\(\s*safeNotify/);
+assert.match(service, /AssistVolumeGuidance\.MINIMAL_VOICE/);
 assert.match(service, /tts\?\.speakLatest\(safeVoice\)/);
 assert.match(service, /AssistSecretRedactor\.forPublicText/);
 assert.match(service, /speakLatest\(safeVoice\)/);
@@ -49,13 +50,13 @@ assert.match(support, /assistIntervalForFeature\(featureId\)/);
 const notifier = read(
   'modules/yorisoi-android-assist/android/src/main/java/expo/modules/yorisoiandroidassist/AssistNotifier.kt',
 );
-assert.match(notifier, /manager\.cancel\(GUIDANCE_ID\)/);
-assert.match(notifier, /PRIORITY_HIGH/);
-assert.match(notifier, /setOnlyAlertOnce\(false\)/);
+assert.match(notifier, /fun showGuidance/);
+assert.doesNotMatch(notifier, /manager\.notify\(GUIDANCE_ID/);
+assert.doesNotMatch(notifier, /GUIDANCE_STEP_NOTIFY_ENABLED/);
+assert.match(notifier, /showRecordingSaved/);
 assert.match(notifier, /VISIBILITY_PRIVATE/);
 assert.doesNotMatch(notifier, /VISIBILITY_PUBLIC/);
 assert.match(notifier, /AssistSecretRedactor\.forPublicText/);
-assert.match(notifier, /GUIDANCE_STEP_NOTIFY_ENABLED\s*=\s*false/);
 
 // --- Popup streak for long interval ---
 const detector = read(

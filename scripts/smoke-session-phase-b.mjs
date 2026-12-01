@@ -33,9 +33,11 @@ assert.doesNotMatch(supportSession, /画面収録：準備中/);
 assert.doesNotMatch(supportSession, /定期OCR：準備中/);
 assert.match(supportSession, /speakLatest\(/);
 assert.match(supportSession, /stopSpeaking/);
-assert.match(supportSession, /presentInstructionNotification/);
+// Instruction step notify call site removed; end-support notify stays.
+assert.doesNotMatch(supportSession, /presentInstructionNotification/);
 assert.match(supportSession, /presentEndSupportNotification/);
 assert.match(supportSession, /addEndSupportResponseListener/);
+assert.match(supportSession, /VOLUME_MINIMAL_VOICE|looksLikeVolumeGoal/);
 assert.match(supportSession, /settings\.voiceEnabled/);
 assert.match(supportSession, /displayText/);
 assert.match(supportSession, /voiceText/);
@@ -54,9 +56,11 @@ assert.match(notifications, /scheduleNotificationAsync/);
 assert.match(notifications, /end_support/);
 assert.match(notifications, /requestPermissionsAsync/);
 assert.match(notifications, /画面の文字/);
-// Temporary: instruction step notifies off; end-support stays.
-assert.match(notifications, /GUIDANCE_STEP_NOTIFY_ENABLED\s*=\s*false/);
-assert.match(notifications, /temporarily_disabled/);
+// Instruction step notifies permanently disabled; end-support stays.
+assert.match(notifications, /guidance_step_notify_disabled/);
+assert.doesNotMatch(notifications, /GUIDANCE_STEP_NOTIFY_ENABLED/);
+assert.match(notifications, /presentInstructionNotification/);
+assert.match(notifications, /presentEndSupportNotification/);
 
 const demoStepsSrc = read('src/services/session/demoSteps.ts');
 assert.match(demoStepsSrc, /operationSupport/);

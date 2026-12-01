@@ -53,7 +53,8 @@ const a11yService = read(
   'modules/yorisoi-android-assist/android/src/main/java/expo/modules/yorisoiandroidassist/AssistDialogAccessibilityService.kt',
 );
 assert.match(a11yService, /AssistDialogTextHolder/);
-assert.match(a11yService, /AssistNotifier\.showGuidance/);
+// Popup explain: TTS only — guidance notify call site removed.
+assert.doesNotMatch(a11yService, /AssistNotifier\.showGuidance\s*\(/);
 assert.match(a11yService, /speakLatest|AssistTtsHelper/);
 assert.match(a11yService, /AssistPopupExplainer\.explain/);
 assert.match(a11yService, /isExplainWorthyDialog/);

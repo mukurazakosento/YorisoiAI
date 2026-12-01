@@ -14,11 +14,7 @@ export {
   truncateInstructionNotifyText,
 } from './minimalNotifyInstruction';
 export type { MinimalNotifyOptions } from './minimalNotifyInstruction';
-import {
-  resolveMinimalNotifyInstruction,
-  truncateInstructionNotifyText,
-  type MinimalNotifyOptions,
-} from './minimalNotifyInstruction';
+import type { MinimalNotifyOptions } from './minimalNotifyInstruction';
 
 export const END_SUPPORT_NOTIFICATION_DATA = {
   kind: 'end_support' as SessionNotificationKind,
@@ -27,13 +23,6 @@ export const END_SUPPORT_NOTIFICATION_DATA = {
 export const INSTRUCTION_NOTIFICATION_DATA = {
   kind: 'instruction' as SessionNotificationKind,
 };
-
-/**
- * Temporary: skip ops / safety / text-explain step instruction notifies
- * that tell the user what to do. End-support notify stays.
- * Flip to true to restore step guidance heads-ups.
- */
-export const GUIDANCE_STEP_NOTIFY_ENABLED = false;
 
 export type SessionNotificationPermission = {
   granted: boolean;
@@ -117,42 +106,15 @@ export async function ensureNotificationPermission(): Promise<SessionNotificatio
 }
 
 /**
- * いまの一手を短い必須文言（≤17字）でローカル通知する。
- * 長い displayText を切って通知しない — resolveMinimalNotifyInstruction で要点化。
+ * Guidance / instruction step heads-ups are permanently disabled.
+ * Hard no-op — does not schedule OS notifications (end-support stays).
  * TTS / 画面表示は呼び出し側の displayText・voiceText のまま。
- * 失敗しても呼び出し側は画面表示を続けること。
  */
 export async function presentInstructionNotification(
-  displayText: string,
-  options?: MinimalNotifyOptions,
+  _displayText: string,
+  _options?: MinimalNotifyOptions,
 ): Promise<{ ok: boolean; reason?: string }> {
-  if (!GUIDANCE_STEP_NOTIFY_ENABLED) {
-    return { ok: false, reason: 'temporarily_disabled' };
-  }
-  const text = resolveMinimalNotifyInstruction(displayText, options);
-  if (!text) {
-    return { ok: false, reason: 'empty' };
-  }
-
-  const permission = await ensureNotificationPermission();
-  if (!permission.canUseOsNotifications) {
-    return { ok: false, reason: permission.detail };
-  }
-
-  try {
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title: truncateInstructionNotifyText('よりそいAI'),
-        body: text,
-        data: { ...INSTRUCTION_NOTIFICATION_DATA },
-        sound: false,
-      },
-      trigger: null,
-    });
-    return { ok: true };
-  } catch {
-    return { ok: false, reason: 'schedule_failed' };
-  }
+  return { ok: false, reason: 'guidance_step_notify_disabled' };
 }
 
 /**

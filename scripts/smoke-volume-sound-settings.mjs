@@ -55,6 +55,9 @@ assert.match(fgs, /AssistVolumeGuidance\.tryOpenSoundSettingsOnce/);
 assert.match(fgs, /AssistVolumeGuidance\.looksLikeVolumeGoal/);
 assert.match(fgs, /AssistVolumeGuidance\.isVolumeStep/);
 assert.match(fgs, /AssistVolumeGuidance\.reset/);
+assert.match(fgs, /AssistVolumeGuidance\.MINIMAL_VOICE/);
+assert.doesNotMatch(fgs, /AssistNotifier\.showGuidance\s*\(/);
+assert.doesNotMatch(fgs, /updateForeground\(\s*safeNotify/);
 
 const rules = read(
   'modules/yorisoi-android-assist/android/src/main/java/expo/modules/yorisoiandroidassist/AssistGuidanceRules.kt',
@@ -76,6 +79,15 @@ const plannerKt = read(
   'modules/yorisoi-android-assist/android/src/main/java/expo/modules/yorisoiandroidassist/AssistOperationPlanner.kt',
 );
 assert.match(plannerKt, /AssistVolumeGuidance\.reset/);
+assert.match(plannerKt, /AssistVolumeGuidance\.looksLikeVolumeGoal/);
+assert.match(plannerKt, /AssistVolumeGuidance\.buildStep/);
+// Volume short-circuits before LLM so prose cannot override MINIMAL_VOICE.
+const volumePlanIdx = plannerKt.indexOf('AssistVolumeGuidance.looksLikeVolumeGoal');
+const llmIdx = plannerKt.indexOf('AssistLlmBridge.isReady()');
+assert.ok(
+  volumePlanIdx > 0 && llmIdx > volumePlanIdx,
+  'volume goal must short-circuit before LLM plan',
+);
 
 // Uninstall 3-step verbatim still intact (no regression)
 const uninstallKt = read(
@@ -245,6 +257,9 @@ const plannerUrl = pathToFileURL(
 ).href;
 const { planOperationSupport, resetOperationPlannerSession } =
   await import(plannerUrl);
+const plannerJs = read('src/services/onDeviceAi/operationPlanner.ts');
+assert.match(plannerJs, /looksLikeVolumeGoal/);
+assert.match(plannerJs, /Volume \/ ringtone: fixed minimal TTS/);
 resetOperationPlannerSession();
 const planned = await planOperationSupport({
   featureId: 'operationSupport',
@@ -252,8 +267,10 @@ const planned = await planOperationSupport({
   ocrText: 'ホーム',
 });
 assert.equal(planned.mode, 'demo');
+assert.equal(planned.usedEngine, false);
 assert.equal(planned.plan.actionKind, 'open_app');
 assert.match(planned.plan.stepId, /^volume-/);
+assert.equal(planned.plan.voiceText, VOLUME_MINIMAL_VOICE);
 
 console.log('smoke-volume-sound-settings: ok');
 console.log(

@@ -47,6 +47,16 @@ object AssistOperationPlanner {
       return AssistGuidanceRules.unreadableStep()
     }
 
+    // Volume / ringtone: never let LLM / OCR prose override the fixed minimal TTS.
+    val goalNorm = snap.goalSummary.lowercase().replace("\\s+".toRegex(), "")
+    if (AssistVolumeGuidance.looksLikeVolumeGoal(goalNorm)) {
+      val ocrNorm = evidence.lowercase().replace("\\s+".toRegex(), "")
+      return antiLoop(
+        AssistVolumeGuidance.buildStep(goalNorm, ocrNorm, evidence),
+        ocrChanged,
+      )
+    }
+
     if (AssistLlmBridge.isReady()) {
       val llmStep = tryLlmPlan(snap, evidence)
       if (llmStep != null) {

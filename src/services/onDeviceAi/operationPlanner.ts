@@ -3,7 +3,10 @@ import {
   buildUninstallAntiLoopStep,
   resetUninstallGuidanceProgress,
 } from '../androidAssist/uninstallGuidance';
-import { resetVolumeGuidanceProgress } from '../androidAssist/volumeGuidance';
+import {
+  looksLikeVolumeGoal,
+  resetVolumeGuidanceProgress,
+} from '../androidAssist/volumeGuidance';
 import {
   getActiveOnDeviceEngine,
   isOnDeviceAiReady,
@@ -156,6 +159,19 @@ export async function planOperationSupport(
 ): Promise<PlanOperationResult> {
   const ctx = buildScreenContext(input);
   const engine = getActiveOnDeviceEngine();
+
+  // Volume / ringtone: fixed minimal TTS — never LLM/OCR long prose.
+  const goalNorm = (input.goalSummary || '').replace(/\s+/g, '').toLowerCase();
+  if (looksLikeVolumeGoal(goalNorm)) {
+    const plan = heuristicPlan(input);
+    pushPlanHistory(ctx, plan);
+    prunePlanHistoryForPrivacy();
+    return {
+      plan,
+      mode: engine && isOnDeviceAiReady() ? 'live' : 'demo',
+      usedEngine: false,
+    };
+  }
 
   if (!engine || !isOnDeviceAiReady()) {
     const plan = heuristicPlan(input);
