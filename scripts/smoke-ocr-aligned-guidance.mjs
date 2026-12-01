@@ -25,7 +25,9 @@ assert.match(service, /DEFAULT_INTERVAL_MS = 20000/);
 assert.match(service, /coerceIn\(3000L,\s*60000L\)/);
 assert.match(service, /requiredStreak|AssistPopupDetector\.requiredStreak/);
 assert.match(service, /AssistNotifyCopy\.fromGuidance/);
-assert.match(service, /updateForeground\(safeNotify\)/);
+// Temporary: FGS stays status-only while step heads-ups are disabled.
+assert.match(service, /AssistNotifier\.GUIDANCE_STEP_NOTIFY_ENABLED/);
+assert.match(service, /AssistNotifyCopy\.statusRunning\(\)/);
 assert.match(service, /AssistNotifier\.showGuidance/);
 assert.match(service, /tts\?\.speakLatest\(safeVoice\)/);
 assert.match(service, /AssistSecretRedactor\.forPublicText/);
@@ -53,6 +55,7 @@ assert.match(notifier, /setOnlyAlertOnce\(false\)/);
 assert.match(notifier, /VISIBILITY_PRIVATE/);
 assert.doesNotMatch(notifier, /VISIBILITY_PUBLIC/);
 assert.match(notifier, /AssistSecretRedactor\.forPublicText/);
+assert.match(notifier, /GUIDANCE_STEP_NOTIFY_ENABLED\s*=\s*false/);
 
 // --- Popup streak for long interval ---
 const detector = read(

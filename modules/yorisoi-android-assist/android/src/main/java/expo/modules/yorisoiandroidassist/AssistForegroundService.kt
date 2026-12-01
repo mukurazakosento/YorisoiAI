@@ -514,9 +514,16 @@ class AssistForegroundService : Service() {
         AssistSecretRedactor.forPublicText(AssistNotifyCopy.fromGuidance(guidance))
       lastGuidance = safeDisplay
       // Safety results: notify + TTS only — do not reopen the Activity on tap.
+      // Temporary: step instruction heads-ups disabled; FGS stays status-only.
       val openAppOnTap = featureId != "safetyCheck"
       AssistNotifier.showGuidance(this, "よりそいAI", safeNotify, openAppOnTap)
-      updateForeground(safeNotify)
+      updateForeground(
+        if (AssistNotifier.GUIDANCE_STEP_NOTIFY_ENABLED) {
+          safeNotify
+        } else {
+          AssistNotifyCopy.statusRunning()
+        },
+      )
       if (voiceEnabled) {
         tts?.speakLatest(safeVoice)
       }

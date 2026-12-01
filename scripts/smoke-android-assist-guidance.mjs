@@ -129,7 +129,10 @@ const volumeCall = buildGuidanceFromOcrText({
 });
 assert.match(volumeCall.stepId, /^volume-/);
 assert.doesNotMatch(volumeCall.stepId, /^phone-/);
-assert.match(volumeCall.voiceText, /音量は自動では変えません|スライダー/);
+assert.equal(
+  volumeCall.voiceText,
+  '着信音と書いてある下のバーをスライドすると音量の調整ができます',
+);
 
 const unclear = buildGuidanceFromOcrText({
   featureId: 'operationSupport',

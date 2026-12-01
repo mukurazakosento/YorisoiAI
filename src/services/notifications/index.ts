@@ -28,6 +28,13 @@ export const INSTRUCTION_NOTIFICATION_DATA = {
   kind: 'instruction' as SessionNotificationKind,
 };
 
+/**
+ * Temporary: skip ops / safety / text-explain step instruction notifies
+ * that tell the user what to do. End-support notify stays.
+ * Flip to true to restore step guidance heads-ups.
+ */
+export const GUIDANCE_STEP_NOTIFY_ENABLED = false;
+
 export type SessionNotificationPermission = {
   granted: boolean;
   /** OS が拒否／未対応などで通知できないとき、画面内表示へフォールバック */
@@ -119,6 +126,9 @@ export async function presentInstructionNotification(
   displayText: string,
   options?: MinimalNotifyOptions,
 ): Promise<{ ok: boolean; reason?: string }> {
+  if (!GUIDANCE_STEP_NOTIFY_ENABLED) {
+    return { ok: false, reason: 'temporarily_disabled' };
+  }
   const text = resolveMinimalNotifyInstruction(displayText, options);
   if (!text) {
     return { ok: false, reason: 'empty' };

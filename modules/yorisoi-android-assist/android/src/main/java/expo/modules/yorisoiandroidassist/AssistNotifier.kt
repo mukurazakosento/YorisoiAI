@@ -17,6 +17,14 @@ object AssistNotifier {
   const val RECORDING_SAVED_ID = 42043
 
   /**
+   * Temporary: skip heads-up step instruction notifies
+   * (ops / safety / text-explain “what to do” lines).
+   * Keep FGS ongoing (FOREGROUND_ID) and recording-saved share notify.
+   * Flip to true to restore step guidance heads-ups.
+   */
+  const val GUIDANCE_STEP_NOTIFY_ENABLED = false
+
+  /**
    * Heads-up / FGS instruction lines must stay ≤17 Japanese characters.
    * Call sites should pass AssistNotifyCopy essentials (not long prose).
    * This truncate is a safety net only — TTS / displayText stay full length.
@@ -127,6 +135,10 @@ object AssistNotifier {
     body: String,
     openAppOnTap: Boolean = true,
   ) {
+    // Temporary kill-switch for instruction/guidance step heads-ups.
+    if (!GUIDANCE_STEP_NOTIFY_ENABLED) {
+      return
+    }
     ensureChannel(context)
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     val pending = if (openAppOnTap) {

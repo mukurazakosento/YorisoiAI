@@ -52,9 +52,10 @@ assert.match(service, /AssistSecretRedactor\.forPublicText/);
 assert.match(service, /AssistSecretRedactor\.forVoice/);
 assert.match(service, /AssistNotifyCopy\.fromGuidance/);
 assert.match(service, /showGuidance\(this,\s*"よりそいAI",\s*safeNotify/);
-assert.match(service, /updateForeground\(safeNotify\)/);
+assert.match(service, /GUIDANCE_STEP_NOTIFY_ENABLED/);
+assert.match(service, /AssistNotifyCopy\.statusRunning\(\)/);
 assert.match(service, /DEFAULT_INTERVAL_MS = 20000/);
-// TTS still uses full voice, not notify short text.
+// TTS still uses voiceText, not notify short text.
 assert.match(service, /tts\?\.speakLatest\(safeVoice\)/);
 
 const a11y = read(
@@ -63,6 +64,17 @@ const a11y = read(
 assert.match(a11y, /AssistNotifyCopy\.fromGuidance/);
 assert.match(a11y, /showGuidance\(this,\s*"よりそいAI",\s*safeNotify\)/);
 assert.match(a11y, /speakLatest\(safeVoice\)/);
+
+// Temporary: step instruction heads-ups disabled; FGS + recording-saved remain.
+assert.match(notifier, /GUIDANCE_STEP_NOTIFY_ENABLED\s*=\s*false/);
+assert.match(notifier, /FOREGROUND_ID/);
+assert.match(notifier, /showRecordingSaved/);
+assert.match(notifier, /if\s*\(\s*!GUIDANCE_STEP_NOTIFY_ENABLED\s*\)/);
+
+const jsNotify = read('src/services/notifications/index.ts');
+assert.match(jsNotify, /GUIDANCE_STEP_NOTIFY_ENABLED\s*=\s*false/);
+assert.match(jsNotify, /temporarily_disabled/);
+assert.match(jsNotify, /presentEndSupportNotification/);
 
 const redactor = read(
   'modules/yorisoi-android-assist/android/src/main/java/expo/modules/yorisoiandroidassist/AssistSecretRedactor.kt',

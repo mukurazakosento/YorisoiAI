@@ -36,8 +36,13 @@ assert.match(volumeKt, /CALL_NOTIFY = "通話の音量を調整"/);
 assert.match(volumeKt, /RINGTONE_NOTIFY = "着信音の音量を調整"/);
 assert.match(volumeKt, /MEDIA_NOTIFY = "メディア音量を調整"/);
 assert.match(volumeKt, /GENERAL_NOTIFY = "音量スライダーを動かす"/);
-assert.match(volumeKt, /音量は自動では変えません/);
-assert.match(volumeKt, /代わりには動かしません/);
+assert.match(
+  volumeKt,
+  /着信音と書いてある下のバーをスライドすると音量の調整ができます/,
+);
+assert.match(volumeKt, /MINIMAL_VOICE/);
+assert.doesNotMatch(volumeKt, /音量は自動では変えません/);
+assert.doesNotMatch(volumeKt, /代わりには動かしません/);
 // Absolute: no auto volume / tap / purchase / send / call / password
 assert.doesNotMatch(volumeKt, /AudioManager|setStreamVolume|adjustStreamVolume/);
 assert.doesNotMatch(volumeKt, /performGlobalAction|gestureDescription|dispatchGesture/);
@@ -99,6 +104,8 @@ const {
   VOLUME_DONE_NOTIFY,
   VOLUME_OPEN_VOICE,
   VOLUME_CALL_VOICE,
+  VOLUME_RINGTONE_VOICE,
+  VOLUME_MINIMAL_VOICE,
   looksLikeVolumeGoal,
   resolveVolumeKind,
   buildVolumeGuidanceStep,
@@ -131,8 +138,13 @@ assertNotifyLen('MEDIA', VOLUME_MEDIA_NOTIFY);
 assertNotifyLen('GENERAL', VOLUME_GENERAL_NOTIFY);
 assertNotifyLen('DONE', VOLUME_DONE_NOTIFY);
 
-assert.match(VOLUME_OPEN_VOICE, /音量は自動では変えません/);
-assert.match(VOLUME_CALL_VOICE, /代わりには動かしません/);
+assert.equal(
+  VOLUME_MINIMAL_VOICE,
+  '着信音と書いてある下のバーをスライドすると音量の調整ができます',
+);
+assert.equal(VOLUME_OPEN_VOICE, VOLUME_MINIMAL_VOICE);
+assert.equal(VOLUME_CALL_VOICE, VOLUME_MINIMAL_VOICE);
+assert.equal(VOLUME_RINGTONE_VOICE, VOLUME_MINIMAL_VOICE);
 
 resetVolumeGuidanceProgress();
 const openStep = buildVolumeGuidanceStep({
@@ -155,7 +167,7 @@ const sliderStep = buildVolumeGuidanceStep({
 assert.equal(sliderStep.stepId, 'volume-slider-call');
 assert.equal(sliderStep.stageId, 'volume-slider');
 assert.equal(sliderStep.notifyText, VOLUME_CALL_NOTIFY);
-assert.match(sliderStep.voiceText, /通話/);
+assert.equal(sliderStep.voiceText, VOLUME_MINIMAL_VOICE);
 
 const ringtoneStep = buildVolumeGuidanceStep({
   goalNormalized: '着信音の音量を上げたい',
@@ -164,6 +176,7 @@ const ringtoneStep = buildVolumeGuidanceStep({
 });
 assert.equal(ringtoneStep.volumeKind, 'ringtone');
 assert.equal(ringtoneStep.notifyText, VOLUME_RINGTONE_NOTIFY);
+assert.equal(ringtoneStep.voiceText, VOLUME_MINIMAL_VOICE);
 
 resetVolumeGuidanceProgress();
 assert.equal(wasVolumeSoundSettingsOpenRequested(), false);
@@ -185,7 +198,10 @@ const volumeGuide = buildGuidanceFromOcrText({
 });
 assert.match(volumeGuide.stepId, /^volume-/);
 assert.doesNotMatch(volumeGuide.stepId, /^phone-/);
-assert.match(volumeGuide.voiceText, /音量は自動では変えません|スライダー/);
+assert.equal(
+  volumeGuide.voiceText,
+  '着信音と書いてある下のバーをスライドすると音量の調整ができます',
+);
 
 const phoneStillPhone = buildGuidanceFromOcrText({
   featureId: 'operationSupport',
