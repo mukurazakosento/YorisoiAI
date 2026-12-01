@@ -58,7 +58,8 @@ assert.doesNotMatch(service, /AssistNotifier\.showGuidance\s*\(/);
 assert.doesNotMatch(service, /updateForeground\(\s*\n?\s*if\s*\(/);
 assert.doesNotMatch(service, /updateForeground\(\s*safeNotify/);
 assert.match(service, /AssistVolumeGuidance\.MINIMAL_VOICE/);
-// TTS still uses voiceText (volume-clamped), not notify short text.
+assert.match(service, /AssistNotificationModeGuidance\.MODE_VOICE/);
+// TTS still uses voiceText (volume/mode-clamped), not notify short text.
 assert.match(service, /tts\?\.speakLatest\(safeVoice\)/);
 
 const a11y = read(

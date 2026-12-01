@@ -107,6 +107,9 @@ object AssistNotifyCopy {
           else -> AssistVolumeGuidance.GENERAL_NOTIFY
         }
       "volume-done" -> return AssistVolumeGuidance.DONE_NOTIFY
+      "notify-mode-open" -> return AssistNotificationModeGuidance.OPEN_NOTIFY
+      "notify-mode-choose" -> return AssistNotificationModeGuidance.CHOOSE_NOTIFY
+      "notify-mode-done" -> return AssistNotificationModeGuidance.DONE_NOTIFY
       "safety-wait" ->
         return if (stepId.contains("email")) "メールを開く" else "番号を出す"
       "safety-result" -> return null // derive from display / risk wording

@@ -47,6 +47,33 @@ object AssistVolumeGuidance {
   fun looksLikeVolumeGoal(goalNormalized: String): Boolean {
     val g = goalNormalized.replace("\\s+".toRegex(), "").lowercase()
     if (g.isEmpty()) return false
+    // Ringer / notification mode → AssistNotificationModeGuidance (same Sound Settings).
+    if (
+      g.contains("マナー") ||
+      g.contains("サイレント") ||
+      g.contains("silent") ||
+      g.contains("バイブ") ||
+      g.contains("vibrate") ||
+      g.contains("vibration") ||
+      g.contains("ringer") ||
+      g.contains("着信モード") ||
+      g.contains("サウンドモード") ||
+      g.contains("音のモード") ||
+      g.contains("通知のオンオフ") ||
+      g.contains("通知オンオフ") ||
+      (
+        g.contains("通知") &&
+          (
+            g.contains("をオン") ||
+              g.contains("をオフ") ||
+              g.contains("オフに") ||
+              g.contains("オンに") ||
+              g.contains("オンオフ")
+          )
+      )
+    ) {
+      return false
+    }
     if (
       g.contains("音量") ||
       g.contains("volume") ||

@@ -4,6 +4,10 @@ import {
   resetUninstallGuidanceProgress,
 } from '../androidAssist/uninstallGuidance';
 import {
+  looksLikeNotificationModeGoal,
+  resetNotificationModeGuidanceProgress,
+} from '../androidAssist/notificationModeGuidance';
+import {
   looksLikeVolumeGoal,
   resetVolumeGuidanceProgress,
 } from '../androidAssist/volumeGuidance';
@@ -27,11 +31,12 @@ import {
 } from './screenContext';
 import { maskSensitiveText } from './piiMask';
 
-/** Reset planner + uninstall / volume session flags for a new session. */
+/** Reset planner + uninstall / volume / notification-mode session flags for a new session. */
 export function resetOperationPlannerSession(): void {
   resetPlanHistory();
   resetUninstallGuidanceProgress();
   resetVolumeGuidanceProgress();
+  resetNotificationModeGuidanceProgress();
 }
 
 export type PlanOperationInput = ScreenContextInput & {
@@ -87,13 +92,15 @@ function heuristicPlan(input: PlanOperationInput): OperationPlan {
     guidance.stepId.includes('ask') ||
     guidance.stageId === 'clarify' ||
     /ですか|どちら/.test(guidance.displayText);
-  const volumeOpen =
+  const soundSettingsOpen =
     guidance.stepId.startsWith('volume-open') ||
-    guidance.stageId === 'volume-open';
+    guidance.stageId === 'volume-open' ||
+    guidance.stepId.startsWith('notify-mode-open') ||
+    guidance.stageId === 'notify-mode-open';
   return {
     screenDescription: maskSensitiveText(guidance.ocrTextPreview || '画面'),
     stage: guidance.stageId || 'demo',
-    actionKind: volumeOpen
+    actionKind: soundSettingsOpen
       ? 'open_app'
       : sensitive
         ? 'confirm_with_user'
@@ -160,9 +167,12 @@ export async function planOperationSupport(
   const ctx = buildScreenContext(input);
   const engine = getActiveOnDeviceEngine();
 
-  // Volume / ringtone: fixed minimal TTS — never LLM/OCR long prose.
+  // Notification mode / volume: fixed TTS — never LLM/OCR long prose.
   const goalNorm = (input.goalSummary || '').replace(/\s+/g, '').toLowerCase();
-  if (looksLikeVolumeGoal(goalNorm)) {
+  if (
+    looksLikeNotificationModeGoal(goalNorm) ||
+    looksLikeVolumeGoal(goalNorm)
+  ) {
     const plan = heuristicPlan(input);
     pushPlanHistory(ctx, plan);
     prunePlanHistoryForPrivacy();

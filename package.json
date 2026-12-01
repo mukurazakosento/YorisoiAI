@@ -57,7 +57,8 @@
     "smoke:notify-privacy": "node --import tsx scripts/smoke-notify-privacy.mjs",
     "smoke:always-on-a11y": "node --import tsx scripts/smoke-always-on-a11y.mjs",
     "smoke:operation-planner": "node --import tsx scripts/smoke-operation-planner.mjs",
-    "smoke:volume-sound-settings": "node --import tsx scripts/smoke-volume-sound-settings.mjs"
+    "smoke:volume-sound-settings": "node --import tsx scripts/smoke-volume-sound-settings.mjs",
+    "smoke:notification-mode-sound-settings": "node --import tsx scripts/smoke-notification-mode-sound-settings.mjs"
   },
   "private": true
 }

@@ -95,10 +95,35 @@ export function volumeStepRequestsSoundSettingsOpen(
 /**
  * 目標文が音量／着信音／通話音量の調整か。
  * 「電話番号を確認」など安全性・電話アプリ案内とは別に判定する。
+ * 通知オンオフ／着信モード（サウンド・バイブ・サイレント）は notificationMode 経路へ。
  */
 export function looksLikeVolumeGoal(goalNormalized: string): boolean {
   const g = goalNormalized.replace(/\s+/g, '').toLowerCase();
   if (!g) {
+    return false;
+  }
+  // Ringer / notification mode is a sibling Sound Settings path (not volume sliders).
+  // Lazy import avoided: call site checks notification mode first; still exclude here.
+  if (
+    g.includes('マナー') ||
+    g.includes('サイレント') ||
+    g.includes('silent') ||
+    g.includes('バイブ') ||
+    g.includes('vibrate') ||
+    g.includes('vibration') ||
+    g.includes('ringer') ||
+    g.includes('着信モード') ||
+    g.includes('サウンドモード') ||
+    g.includes('音のモード') ||
+    g.includes('通知のオンオフ') ||
+    g.includes('通知オンオフ') ||
+    (g.includes('通知') &&
+      (g.includes('をオン') ||
+        g.includes('をオフ') ||
+        g.includes('オフに') ||
+        g.includes('オンに') ||
+        g.includes('オンオフ')))
+  ) {
     return false;
   }
   // Explicit volume / ringtone / sound keywords

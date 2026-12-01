@@ -259,7 +259,7 @@ const { planOperationSupport, resetOperationPlannerSession } =
   await import(plannerUrl);
 const plannerJs = read('src/services/onDeviceAi/operationPlanner.ts');
 assert.match(plannerJs, /looksLikeVolumeGoal/);
-assert.match(plannerJs, /Volume \/ ringtone: fixed minimal TTS/);
+assert.match(plannerJs, /Notification mode \/ volume: fixed TTS|Volume \/ ringtone: fixed minimal TTS/);
 resetOperationPlannerSession();
 const planned = await planOperationSupport({
   featureId: 'operationSupport',

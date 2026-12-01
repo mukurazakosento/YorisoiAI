@@ -20,6 +20,10 @@ import {
   buildVolumeGuidanceStep,
   looksLikeVolumeGoal,
 } from './volumeGuidance';
+import {
+  buildNotificationModeGuidanceStep,
+  looksLikeNotificationModeGoal,
+} from './notificationModeGuidance';
 
 type StepCore = Omit<AndroidAssistGuidance, 'at' | 'ocrTextPreview' | 'mode'>;
 
@@ -139,6 +143,21 @@ export function buildGuidanceFromOcrText(input: {
   }
   if (looksLikeWifiGoal(goal)) {
     return base(finalizeConcrete(wifiStep(o, ocrRaw), ocrRaw, input.goalSummary));
+  }
+  // Notification on/off / ringer mode — same Sound Settings Intent as volume; before volume.
+  // Skip vague-rewrite; never auto-tap Sound/Vibrate/Silent.
+  if (looksLikeNotificationModeGoal(goal)) {
+    const mode = buildNotificationModeGuidanceStep({
+      goalNormalized: goal,
+      ocrNormalized: o,
+      ocrRaw,
+    });
+    return base({
+      stepId: mode.stepId,
+      stageId: mode.stageId,
+      displayText: mode.displayText,
+      voiceText: mode.voiceText,
+    });
   }
   // Volume / ringtone / call-volume — before phone (「電話の音量」) and settings.
   // Skip vague-rewrite: copy already names sliders; Intent opens Sound Settings.
@@ -275,11 +294,17 @@ function looksLikePhoneGoal(g: string): boolean {
   if (looksLikeVolumeGoal(g)) {
     return false;
   }
+  if (looksLikeNotificationModeGoal(g)) {
+    return false;
+  }
   return g.includes('電話') || g.includes('着信') || g.includes('発信') || g.includes('番号');
 }
 
 function looksLikeSettingsGoal(g: string): boolean {
   if (looksLikeVolumeGoal(g)) {
+    return false;
+  }
+  if (looksLikeNotificationModeGoal(g)) {
     return false;
   }
   return g.includes('設定') || g.includes('通知');

@@ -208,14 +208,17 @@ class AssistForegroundService : Service() {
           AssistSafetySession.disarm()
         }
         AssistVolumeGuidance.reset()
-        // Ops + volume/ringtone/call-volume intent → open Sound Settings once (no auto volume change).
-        if (
-          featureId == "operationSupport" &&
-          AssistVolumeGuidance.looksLikeVolumeGoal(
-            goalSummary.lowercase().replace("\\s+".toRegex(), ""),
-          )
-        ) {
-          AssistVolumeGuidance.tryOpenSoundSettingsOnce(this)
+        AssistNotificationModeGuidance.reset()
+        // Ops + volume or notification/ringer-mode intent → open Sound Settings once
+        // (no auto volume change / no auto-tap mode buttons).
+        if (featureId == "operationSupport") {
+          val goalNorm = goalSummary.lowercase().replace("\\s+".toRegex(), "")
+          when {
+            AssistNotificationModeGuidance.looksLikeNotificationModeGoal(goalNorm) ->
+              AssistNotificationModeGuidance.tryOpenSoundSettingsOnce(this)
+            AssistVolumeGuidance.looksLikeVolumeGoal(goalNorm) ->
+              AssistVolumeGuidance.tryOpenSoundSettingsOnce(this)
+          }
         }
         startProjectionSession()
         return START_STICKY
@@ -499,26 +502,34 @@ class AssistForegroundService : Service() {
       announcedStepId = guidance.stepId
       announcedStageId = guidance.stageId
       lastStepId = guidance.stepId
-      // Volume ops: open Sound Settings once when planner/OCR matches (Intent only).
-      if (
-        featureId == "operationSupport" &&
-        AssistVolumeGuidance.isVolumeStep(guidance)
-      ) {
-        AssistVolumeGuidance.tryOpenSoundSettingsOnce(this)
+      // Volume / notification-mode ops: open Sound Settings once (Intent only).
+      if (featureId == "operationSupport") {
+        when {
+          AssistNotificationModeGuidance.isNotificationModeStep(guidance) ->
+            AssistNotificationModeGuidance.tryOpenSoundSettingsOnce(this)
+          AssistVolumeGuidance.isVolumeStep(guidance) ->
+            AssistVolumeGuidance.tryOpenSoundSettingsOnce(this)
+        }
       }
       // Redact PII for TTS / emitted display (OCR quotes may leak secrets).
       val safeDisplay = AssistSecretRedactor.forPublicText(guidance.displayText)
-      // Volume path: speak only the fixed minimal line (no planner/OCR/popup prose).
+      // Volume / notification-mode: speak only the fixed line (no planner/OCR/popup prose).
+      val goalNorm =
+        goalSummary.lowercase().replace("\\s+".toRegex(), "")
+      val notificationModeGoal =
+        featureId == "operationSupport" &&
+          AssistNotificationModeGuidance.looksLikeNotificationModeGoal(goalNorm)
       val volumeGoal =
         featureId == "operationSupport" &&
-          AssistVolumeGuidance.looksLikeVolumeGoal(
-            goalSummary.lowercase().replace("\\s+".toRegex(), ""),
-          )
+          AssistVolumeGuidance.looksLikeVolumeGoal(goalNorm)
       val safeVoice =
-        if (volumeGoal || AssistVolumeGuidance.isVolumeStep(guidance)) {
-          AssistVolumeGuidance.MINIMAL_VOICE
-        } else {
-          AssistSecretRedactor.forVoice(guidance.voiceText)
+        when {
+          notificationModeGoal ||
+            AssistNotificationModeGuidance.isNotificationModeStep(guidance) ->
+            AssistNotificationModeGuidance.MODE_VOICE
+          volumeGoal || AssistVolumeGuidance.isVolumeStep(guidance) ->
+            AssistVolumeGuidance.MINIMAL_VOICE
+          else -> AssistSecretRedactor.forVoice(guidance.voiceText)
         }
       lastGuidance = safeDisplay
       // Guidance step heads-ups disabled for real: do not call showGuidance /

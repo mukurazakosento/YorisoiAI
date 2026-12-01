@@ -57,6 +57,8 @@ npm run smoke:ocr-aligned-guidance
 npm run smoke:notify-privacy
 npm run smoke:on-device
 npm run smoke:operation-planner
+npm run smoke:volume-sound-settings
+npm run smoke:notification-mode-sound-settings
 npm run smoke:session
 npm run smoke:speech
 npm run smoke:ocr
